@@ -2,6 +2,8 @@
 
 > Upload college lecture notes and placement PYQ PDFs, then get **exact page-cited answers** — or an **explicit guardrail refusal** when the answer isn't in your notes. Built with **FastAPI, LangGraph, Qdrant, BM25Okapi, Redis, Next.js, and Docker**.
 
+**Live Demo:** [citeguard-web-184250441778.asia-southeast1.run.app](https://citeguard-web-184250441778.asia-southeast1.run.app) · **API Docs:** [/docs](https://citeguard-api-184250441778.asia-southeast1.run.app/docs)
+
 ![CI](https://img.shields.io/badge/CI-pytest%20%2B%20next--build-14532d)
 ![Python](https://img.shields.io/badge/Python-3.12-blue)
 ![Next.js](https://img.shields.io/badge/Next.js-App%20Router-black)
