@@ -22,7 +22,7 @@ export function DocumentLibrary({
 }: DocumentLibraryProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [subject, setSubject] = useState("Operating Systems");
+  const [subject, setSubject] = useState("");
   const [docType, setDocType] = useState<DocType>("notes");
   const [dragActive, setDragActive] = useState(false);
   const [uploading, setUploading] = useState(false);

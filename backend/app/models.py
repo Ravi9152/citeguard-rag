@@ -156,3 +156,4 @@ class HealthResponse(BaseModel):
     cache_backend: str
     documents_indexed: int
     chunks_indexed: int
+    demo_locked: bool = False

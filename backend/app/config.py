@@ -52,8 +52,8 @@ class Settings(BaseSettings):
     groq_model: str = "llama-3.3-70b-versatile"
 
     # Retrieval & Chunking parameters
-    chunk_size: int = 880
-    chunk_overlap: int = 160
+    chunk_size: int = 1050
+    chunk_overlap: int = 180
     top_k_dense: int = 10
     top_k_bm25: int = 10
     top_k_final: int = 5

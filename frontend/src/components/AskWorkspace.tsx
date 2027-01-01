@@ -278,8 +278,8 @@ export function AskWorkspace({
               <h3>Ready to revise with zero hallucinations</h3>
               <p>
                 Click any starter prompt above to watch exact page citations,
-                self-corrective query rewriting, Redis cache hits, and guardrail
-                refusals in real time.
+                self-corrective query rewriting, semantic cache hits, and
+                guardrail refusals in real time.
               </p>
             </div>
           ) : (

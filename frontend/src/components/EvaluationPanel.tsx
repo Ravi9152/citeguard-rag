@@ -10,6 +10,7 @@ import {
 interface EvaluationPanelProps {
   metrics: SystemMetrics | null;
   evalData: EvalResultsPayload | null;
+  demoLocked?: boolean;
   onRefresh: () => Promise<void>;
 }
 
@@ -23,9 +24,14 @@ const METRIC_SERIES = [
 
 const SERIES_COLORS = ["#9ca3af", "#1e40af", "#14532d"];
 
+function displayConfigName(name: string): string {
+  return name.replace("BM25 + Qdrant", "BM25 + Dense Vector");
+}
+
 export function EvaluationPanel({
   metrics,
   evalData,
+  demoLocked = false,
   onRefresh,
 }: EvaluationPanelProps) {
   const [clearing, setClearing] = useState(false);
@@ -136,7 +142,7 @@ export function EvaluationPanel({
                           background: SERIES_COLORS[i] ?? "#14532d",
                         }}
                       />
-                      {cfg.name}
+                      {displayConfigName(cfg.name)}
                     </span>
                   ))}
                 </div>
@@ -187,7 +193,7 @@ export function EvaluationPanel({
                     <tbody>
                       {evalData.configurations.map((cfg) => (
                         <tr key={cfg.name}>
-                          <td style={{ fontWeight: 600 }}>{cfg.name}</td>
+                          <td style={{ fontWeight: 600 }}>{displayConfigName(cfg.name)}</td>
                           <td style={{ fontFamily: "var(--font-code)" }}>
                             {cfg.metrics.faithfulness.toFixed(3)}
                           </td>
@@ -221,7 +227,14 @@ export function EvaluationPanel({
                 Active backend: {cacheLabel}
               </div>
             </div>
-            {confirmClear ? (
+            {demoLocked ? (
+              <span
+                className="badge"
+                title="Clearing the shared cache is locked on the public demo showcase"
+              >
+                Locked
+              </span>
+            ) : confirmClear ? (
               <div style={{ display: "flex", gap: 6 }}>
                 <button
                   type="button"

@@ -217,20 +217,32 @@ class LLMService:
             unwrapped = re.sub(r"(?<!\n)\n(?!\n)", " ", ch.text)
             unwrapped = re.sub(r"\s+", " ", unwrapped).strip()
             # Drop any stray PDF running header text that might still exist
-            unwrapped = re.sub(r"CiteGuard Demo Pack\s*\|[^|]*\|[^|]*\|[^|]*Page\s+\d+\s+of\s+\d+\s*", "", unwrapped, flags=re.IGNORECASE)
-            raw_sents = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\(])", unwrapped)
+            unwrapped = re.sub(
+                r"CiteGuard Demo Pack\s*\|[^|]*\|[^|]*\|[^|]*Page\s+\d+\s+of\s+\d+\s*",
+                "",
+                unwrapped,
+                flags=re.IGNORECASE,
+            )
+            # Strip standalone trailing orphan markers like " 2."
+            unwrapped = re.sub(r"\s+\d+\.$", "", unwrapped).strip()
+            # Never split right after a numbered heading digit like "1. " or "2. "
+            raw_sents = re.split(r"(?<!\b\d)(?<=[.!?])\s+(?=[A-Z0-9\(])", unwrapped)
             for sent in raw_sents:
                 s = sent.strip(" •-\t")
-                # Strip leading numbered section headers glued onto body sentences
+                # Strip leading numbered section headers & trailing orphan markers
                 s = re.sub(r"^\d+\.\s+[A-Za-z0-9 &/:,\+\-\(\)]+\?\s*", "", s)
+                s = re.sub(r"^[A-Za-z0-9 ,&\-]+?\s+\d+\.\s+[A-Za-z ]{2,28}:\s*", "", s)
                 s = re.sub(r"^Q\d+\s*\[[^\]]+\]:\s*", "", s)
+                s = re.sub(r"\s+\d+\.$", "", s).strip()
                 # Reject fragments that do not end cleanly with terminal punctuation
                 if not re.search(r"[.!?]$", s):
                     continue
                 if len(s) < 35 or len(s) > 460:
                     continue
-                # Reject pure heading lines without real content
                 if re.match(r"^\d+\.\s+[A-Za-z0-9 &/:,\+\-\(\)]+$", s):
+                    continue
+                # Skip title lines glued to orphan number like "Transactions, ACID Properties & Recovery 1."
+                if re.search(r"\s\d+\.$", s):
                     continue
                 norm_key = s[:65].lower()
                 if norm_key in seen_norms:
@@ -238,7 +250,6 @@ class LLMService:
                 seen_norms.add(norm_key)
                 s_tokens = set(tokenize_academic(s, remove_stopwords=True, stem=True))
                 overlap = len(q_tokens & s_tokens)
-                # Boost sentences mentioning ACID/Durability/Atomicity when asked about ACID
                 list_bonus = 0.0
                 if "acid" in q_tokens and any(k in s.lower() for k in ("atomicity", "consistency", "isolation", "durability")):
                     list_bonus = 1.6
@@ -260,20 +271,25 @@ class LLMService:
                 output_tokens=estimate_tokens(answer),
             )
 
-        lead_score, lead_idx, lead_sent, _ = selected[0]
-        body_bullets = [f"- {sent} [{idx}]" for _, idx, sent, _ in selected[1:5]]
+        # Canonicalize citations so multiple chunks from the same (filename, page_number)
+        # share a single citation badge (eliminates duplicate [1] p.2, [2] p.2 chips!)
+        page_to_canon_idx: dict[tuple[str, int], int] = {}
+        canon_indices: list[int] = []
+        mapped_selected: list[tuple[int, str]] = []
+        for _, idx, sent, ch in selected:
+            page_key = (ch.filename, ch.page_number)
+            if page_key not in page_to_canon_idx:
+                page_to_canon_idx[page_key] = idx
+                canon_indices.append(idx)
+            mapped_selected.append((page_to_canon_idx[page_key], sent))
 
-        cited_indices = sorted({idx for _, idx, _, _ in selected})
-        # Deduplicate (filename, page_number) labels in the footer
-        unique_pages: list[str] = []
-        seen_pages: set[tuple[str, int]] = set()
-        for i in cited_indices:
-            ch = chunks[i - 1]
-            key = (ch.filename, ch.page_number)
-            if key not in seen_pages:
-                seen_pages.add(key)
-                unique_pages.append(f"**{ch.filename} (p.{ch.page_number})**")
-        doc_labels = ", ".join(unique_pages)
+        lead_idx, lead_sent = mapped_selected[0]
+        body_bullets = [f"- {sent} [{idx}]" for idx, sent in mapped_selected[1:5]]
+        cited_indices = sorted(set(canon_indices))
+        doc_labels = ", ".join(
+            f"**{chunks[i - 1].filename} (p.{chunks[i - 1].page_number})**"
+            for i in cited_indices
+        )
 
         lines = [f"{lead_sent} [{lead_idx}]"]
         if body_bullets:

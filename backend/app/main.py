@@ -161,6 +161,7 @@ async def health() -> HealthResponse:
         cache_backend=container.cache.backend_label,
         documents_indexed=len(docs),
         chunks_indexed=container.retriever.chunk_count,
+        demo_locked=(settings.environment == "production" and settings.protect_demo_docs),
     )
 
 
@@ -319,6 +320,11 @@ async def get_metrics() -> SystemMetrics:
 
 @app.post("/api/cache/clear")
 async def clear_cache() -> dict:
+    if settings.environment == "production" and settings.protect_demo_docs:
+        raise HTTPException(
+            status_code=403,
+            detail="Clearing the shared cache is locked in the public demo showcase.",
+        )
     container.cache.clear_entries()
     return {"cleared": True, "backend": container.cache.backend_label}
 

@@ -123,6 +123,12 @@ async def test_acid_answer_includes_durability(rag_system: CiteGuardRAGGraph):
     assert resp.refused is False
     assert "Durability" in resp.answer
     assert "Atomicity" in resp.answer
+    # Assert no orphan "1." / "2." heading artifacts
+    assert " 1. [" not in resp.answer
+    assert " 2. [" not in resp.answer
+    # Assert every citation chip maps to a unique (filename, page_number)
+    page_keys = [(c.filename, c.page_number) for c in resp.citations]
+    assert len(page_keys) == len(set(page_keys))
 
 
 @pytest.mark.asyncio

@@ -112,6 +112,7 @@ export default function HomePage() {
           <EvaluationPanel
             metrics={metrics}
             evalData={evalData}
+            demoLocked={health?.demo_locked}
             onRefresh={refreshAll}
           />
         )}

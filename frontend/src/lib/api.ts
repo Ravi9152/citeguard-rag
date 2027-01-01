@@ -125,6 +125,7 @@ export interface HealthResponse {
   cache_backend: string;
   documents_indexed: number;
   chunks_indexed: number;
+  demo_locked?: boolean;
 }
 
 export interface EvalConfigResult {

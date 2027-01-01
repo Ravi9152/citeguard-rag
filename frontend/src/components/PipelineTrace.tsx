@@ -48,9 +48,9 @@ export function PipelineTrace({ selected }: PipelineTraceProps) {
 
       {!selected ? (
         <div className="trace-empty">
-          Ask any question to inspect the live LangGraph state machine, Redis
-          semantic cache score, RRF candidate rankings, query rewrites, and
-          hallucination guardrail verdict.
+          Ask any question to inspect the live LangGraph state machine, semantic
+          cache score, RRF candidate rankings, query rewrites, and hallucination
+          guardrail verdict.
         </div>
       ) : (
         <div className="trace-body">

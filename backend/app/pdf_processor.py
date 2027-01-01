@@ -129,8 +129,8 @@ def clean_pdf_text(text: str) -> str:
 
 def chunk_page_text(
     text: str,
-    chunk_size: int = 880,
-    chunk_overlap: int = 160,
+    chunk_size: int = 1050,
+    chunk_overlap: int = 180,
 ) -> list[str]:
     """Split a single page's text into overlapping sentence-aligned chunks without crossing page boundaries."""
     cleaned = clean_pdf_text(text)
@@ -158,23 +158,28 @@ def chunk_page_text(
                     cleaned.rfind("? ", start + int(chunk_size * 0.35), end),
                     cleaned.rfind("! ", start + int(chunk_size * 0.35), end),
                 )
-                if sent_break != -1:
+                # Avoid splitting right after a section digit like "1. " or "2. "
+                if sent_break != -1 and not re.search(r"\b\d$", cleaned[:sent_break]):
                     end = sent_break + 1
                 else:
-                    ws_break = cleaned.rfind(" ", start + int(chunk_size * 0.6), end)
-                    if ws_break != -1:
-                        end = ws_break
+                    # Step back past any trailing " 1." / " 2." stub
+                    earlier = cleaned.rfind(". ", start + int(chunk_size * 0.25), max(start + int(chunk_size * 0.25), sent_break - 3)) if sent_break > 4 else -1
+                    if earlier != -1 and not re.search(r"\b\d$", cleaned[:earlier]):
+                        end = earlier + 1
+                    else:
+                        ws_break = cleaned.rfind(" ", start + int(chunk_size * 0.6), end)
+                        if ws_break != -1:
+                            end = ws_break
 
-        piece = cleaned[start:end].strip()
+        piece = re.sub(r"\s+\d+\.$", "", cleaned[start:end].strip()).strip()
         if piece:
             chunks.append(piece)
 
         if end >= length:
             break
-        # Start next chunk cleanly at the beginning of a sentence inside the overlap window
         target_start = max(end - chunk_overlap, start + 1)
         prev_sent = cleaned.rfind(". ", start + 1, end - 20)
-        if prev_sent != -1 and prev_sent + 2 >= max(target_start - 120, start + 1):
+        if prev_sent != -1 and not re.search(r"\b\d$", cleaned[:prev_sent]) and prev_sent + 2 >= max(target_start - 120, start + 1):
             next_start = prev_sent + 2
         else:
             ws = cleaned.find(" ", target_start, min(target_start + 40, length))
@@ -190,8 +195,8 @@ def extract_pdf_chunks(
     doc_type: DocType = "notes",
     doc_id: str | None = None,
     filename_override: str | None = None,
-    chunk_size: int = 720,
-    chunk_overlap: int = 140,
+    chunk_size: int = 1050,
+    chunk_overlap: int = 180,
 ) -> tuple[str, int, list[DocumentChunk]]:
     """Extract text page-by-page from a PDF and return (doc_id, page_count, chunks)."""
     path = Path(pdf_path)
