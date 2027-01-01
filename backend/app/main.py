@@ -325,10 +325,13 @@ async def get_history(limit: int = 20) -> list[dict]:
 
 @app.get("/api/eval/results")
 async def get_eval_results() -> dict:
-    eval_file = Path(__file__).resolve().parents[2] / "eval" / "latest_results.json"
-    if not eval_file.exists():
-        # Support container layout (/eval/latest_results.json)
-        eval_file = Path("/eval/latest_results.json")
-    if not eval_file.exists():
+    candidates = [
+        Path("./eval/latest_results.json"),
+        Path(__file__).resolve().parents[1] / "eval" / "latest_results.json",
+        Path(__file__).resolve().parents[2] / "eval" / "latest_results.json",
+        Path("/eval/latest_results.json"),
+    ]
+    eval_file = next((p for p in candidates if p.exists()), None)
+    if eval_file is None:
         return {"available": False, "message": "Run `python eval/run_eval.py` to generate Ragas benchmark results."}
     return {"available": True, **json.loads(eval_file.read_text(encoding="utf-8"))}

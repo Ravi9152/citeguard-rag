@@ -4,18 +4,9 @@ from __future__ import annotations
 
 import logging
 import uuid
-from typing import Sequence
+from typing import Any, Sequence
 
-from qdrant_client import QdrantClient
-from qdrant_client.models import (
-    Distance,
-    FieldCondition,
-    Filter,
-    MatchAny,
-    MatchValue,
-    PointStruct,
-    VectorParams,
-)
+import numpy as np
 from rank_bm25 import BM25Okapi
 
 from app.config import Settings
@@ -24,6 +15,28 @@ from app.models import DocumentChunk, RetrievalMode, RetrievedChunk
 from app.pdf_processor import tokenize_academic
 
 logger = logging.getLogger(__name__)
+
+try:
+    import sqlite3 as _sqlite3  # noqa: F401
+    _HAS_SQLITE = True
+except Exception:
+    _HAS_SQLITE = False
+
+try:
+    from qdrant_client import QdrantClient
+    from qdrant_client.models import (
+        Distance,
+        FieldCondition,
+        Filter,
+        MatchAny,
+        MatchValue,
+        PointStruct,
+        VectorParams,
+    )
+    _HAS_QDRANT = True
+except Exception:
+    QdrantClient = Any  # type: ignore[assignment,misc]
+    _HAS_QDRANT = False
 
 
 def reciprocal_rank_fusion(
@@ -72,8 +85,10 @@ class HybridRetriever:
         self.embedder = embedder
         self.collection = settings.qdrant_collection
         self.backend_label = "qdrant-memory"
+        self._vectors: dict[str, np.ndarray] = {}
         self.client = self._connect_qdrant()
-        self._ensure_collection()
+        if self.client is not None:
+            self._ensure_collection()
 
         # In-memory chunk store + BM25 index (rebuilt cleanly on mutations / boot)
         self._chunks: dict[str, DocumentChunk] = {}
@@ -81,9 +96,9 @@ class HybridRetriever:
         self._bm25_tokens: list[list[str]] = []
         self._bm25: BM25Okapi | None = None
 
-    def _connect_qdrant(self) -> QdrantClient:
+    def _connect_qdrant(self):
         url = (self.settings.qdrant_url or "").strip()
-        if url and url.lower() not in {"memory", ":memory:"}:
+        if _HAS_QDRANT and url and url.lower() not in {"memory", ":memory:"}:
             try:
                 client = QdrantClient(
                     url=url,
@@ -94,11 +109,19 @@ class HybridRetriever:
                 self.backend_label = f"qdrant ({url})"
                 return client
             except Exception as exc:
-                logger.warning("Qdrant at %s unreachable (%s); falling back to in-memory Qdrant.", url, exc)
-        self.backend_label = "qdrant-memory"
-        return QdrantClient(location=":memory:")
+                logger.warning("Qdrant at %s unreachable (%s); falling back to in-memory vector store.", url, exc)
+        if _HAS_QDRANT and _HAS_SQLITE:
+            try:
+                self.backend_label = "qdrant-memory"
+                return QdrantClient(location=":memory:")
+            except Exception as exc:
+                logger.warning("Qdrant local memory unavailable (%s); using NumPy vector index.", exc)
+        self.backend_label = "numpy-memory"
+        return None
 
     def _ensure_collection(self) -> None:
+        if self.client is None:
+            return
         existing = {c.name for c in self.client.get_collections().collections}
         if self.collection in existing:
             info = self.client.get_collection(self.collection)
@@ -151,43 +174,51 @@ class HybridRetriever:
         texts = [c.text for c in chunks]
         vectors = await self.embedder.embed_texts(texts)
 
-        points: list[PointStruct] = []
+        points: list = []
         for ch, vec in zip(chunks, vectors, strict=True):
-            points.append(
-                PointStruct(
-                    id=_chunk_point_id(ch.chunk_id),
-                    vector=vec,
-                    payload=ch.model_dump(),
-                )
-            )
             self._chunks[ch.chunk_id] = ch
+            if self.client is None:
+                arr = np.asarray(vec, dtype=np.float32)
+                norm = float(np.linalg.norm(arr))
+                self._vectors[ch.chunk_id] = arr / norm if norm > 1e-12 else arr
+            else:
+                points.append(
+                    PointStruct(
+                        id=_chunk_point_id(ch.chunk_id),
+                        vector=vec,
+                        payload=ch.model_dump(),
+                    )
+                )
 
-        # Upsert in safe batches
-        batch_size = 64
-        for i in range(0, len(points), batch_size):
-            self.client.upsert(
-                collection_name=self.collection,
-                points=points[i : i + batch_size],
-                wait=True,
-            )
+        if self.client is not None:
+            # Upsert in safe batches
+            batch_size = 64
+            for i in range(0, len(points), batch_size):
+                self.client.upsert(
+                    collection_name=self.collection,
+                    points=points[i : i + batch_size],
+                    wait=True,
+                )
         self._rebuild_bm25()
         return len(chunks)
 
     def delete_document(self, doc_id: str) -> int:
-        """Remove a document's chunks from both Qdrant and BM25 index."""
+        """Remove a document's chunks from both vector store and BM25 index."""
         to_remove = [cid for cid, c in self._chunks.items() if c.doc_id == doc_id]
         if not to_remove:
             return 0
 
-        self.client.delete(
-            collection_name=self.collection,
-            points_selector=Filter(
-                must=[FieldCondition(key="doc_id", match=MatchValue(value=doc_id))]
-            ),
-            wait=True,
-        )
+        if self.client is not None:
+            self.client.delete(
+                collection_name=self.collection,
+                points_selector=Filter(
+                    must=[FieldCondition(key="doc_id", match=MatchValue(value=doc_id))]
+                ),
+                wait=True,
+            )
         for cid in to_remove:
             self._chunks.pop(cid, None)
+            self._vectors.pop(cid, None)
         self._rebuild_bm25()
         return len(to_remove)
 
@@ -195,7 +226,7 @@ class HybridRetriever:
         self,
         subject_filter: str | None = None,
         doc_ids: list[str] | None = None,
-    ) -> Filter | None:
+    ):
         conditions = []
         if subject_filter and subject_filter.lower() != "all":
             conditions.append(FieldCondition(key="subject", match=MatchValue(value=subject_filter)))
@@ -222,19 +253,38 @@ class HybridRetriever:
         dense_results: list[tuple[str, float]] = []
         if mode in {"hybrid", "vector"}:
             q_vec = query_vector or await self.embedder.embed_query(query)
-            q_filter = self._build_qdrant_filter(subject_filter, doc_ids)
-            response = self.client.query_points(
-                collection_name=self.collection,
-                query=q_vec,
-                query_filter=q_filter,
-                limit=dense_k,
-                with_payload=True,
-            )
-            for hit in response.points:
-                payload = hit.payload or {}
-                cid = str(payload.get("chunk_id", ""))
-                if cid in self._chunks:
-                    dense_results.append((cid, float(hit.score)))
+            if self.client is not None:
+                q_filter = self._build_qdrant_filter(subject_filter, doc_ids)
+                response = self.client.query_points(
+                    collection_name=self.collection,
+                    query=q_vec,
+                    query_filter=q_filter,
+                    limit=dense_k,
+                    with_payload=True,
+                )
+                for hit in response.points:
+                    payload = hit.payload or {}
+                    cid = str(payload.get("chunk_id", ""))
+                    if cid in self._chunks:
+                        dense_results.append((cid, float(hit.score)))
+            else:
+                q_arr = np.asarray(q_vec, dtype=np.float32)
+                q_norm = float(np.linalg.norm(q_arr))
+                if q_norm > 1e-12:
+                    q_arr = q_arr / q_norm
+                allowed_doc_ids = set(doc_ids) if doc_ids else None
+                scored_dense: list[tuple[str, float]] = []
+                for cid, vec in self._vectors.items():
+                    ch = self._chunks.get(cid)
+                    if not ch:
+                        continue
+                    if subject_filter and subject_filter.lower() != "all" and ch.subject != subject_filter:
+                        continue
+                    if allowed_doc_ids is not None and ch.doc_id not in allowed_doc_ids:
+                        continue
+                    scored_dense.append((cid, float(np.dot(q_arr, vec))))
+                scored_dense.sort(key=lambda x: x[1], reverse=True)
+                dense_results = scored_dense[:dense_k]
 
         bm25_results: list[tuple[str, float]] = []
         if mode in {"hybrid", "bm25"} and self._bm25 is not None:

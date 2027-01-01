@@ -61,7 +61,11 @@ export function Header({ activeTab, onTabChange, health, offline }: HeaderProps)
                 {health.chunks_indexed} chunks
               </span>
               <span className="status-chip" title={`Vector: ${health.vector_backend}`}>
-                {health.vector_backend.includes("memory") ? "Qdrant (mem)" : "Qdrant"}
+                {health.vector_backend.includes("numpy")
+                  ? "Vector (mem)"
+                  : health.vector_backend.includes("memory")
+                  ? "Qdrant (mem)"
+                  : "Qdrant"}
               </span>
               <span className="status-chip" title={`Cache: ${health.cache_backend}`}>
                 {health.cache_backend === "redis" ? "Redis" : "Cache (mem)"}

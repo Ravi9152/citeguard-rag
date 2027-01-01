@@ -4,11 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from reportlab.lib.pagesizes import letter
-from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-from reportlab.lib.units import inch
-from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer
-
 SAMPLE_PDFS: list[dict] = [
     {
         "filename": "OS_Unit3_Deadlocks_Paging.pdf",
@@ -302,6 +297,11 @@ SAMPLE_PDFS: list[dict] = [
 
 
 def _build_pdf(output_path: Path, doc_spec: dict) -> None:
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+    from reportlab.lib.units import inch
+    from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer
+
     output_path.parent.mkdir(parents=True, exist_ok=True)
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle(
