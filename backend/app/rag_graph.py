@@ -405,12 +405,12 @@ class CiteGuardRAGGraph:
         cost = self.llm.estimate_cost_usd(gen.input_tokens, gen.output_tokens)
 
         citations: list[Citation] = []
-        for idx in gen.cited_indices:
+        for display_pos, idx in enumerate(gen.cited_indices, start=1):
             if 1 <= idx <= len(chunks):
                 ch = chunks[idx - 1]
                 citations.append(
                     Citation(
-                        index=idx,
+                        index=display_pos,
                         chunk_id=ch.chunk_id,
                         doc_id=ch.doc_id,
                         filename=ch.filename,
@@ -617,6 +617,8 @@ class CiteGuardRAGGraph:
 
         if final_state.get("cache_hit") and final_state.get("cached_response"):
             cached = final_state["cached_response"]
+            orig_latency = float(cached.get("latency_ms", 0.0))
+            accurate_saved_ms = max(0.0, round(orig_latency - total_ms, 2))
             return QueryResponse(
                 query_id=query_id,
                 question=req.question.strip(),
@@ -634,7 +636,7 @@ class CiteGuardRAGGraph:
                 grounding_score=float(cached.get("grounding_score", 0.0)),
                 retrieval_mode=req.retrieval_mode,
                 latency_ms=total_ms,
-                baseline_latency_saved_ms=float(final_state.get("baseline_latency_saved_ms", 0.0)),
+                baseline_latency_saved_ms=accurate_saved_ms,
                 input_tokens=0,
                 output_tokens=0,
                 tokens_saved=int(final_state.get("tokens_saved", 0)),

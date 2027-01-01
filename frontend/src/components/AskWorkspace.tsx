@@ -304,7 +304,7 @@ export function AskWorkspace({
 
                   {item.cache_hit && (
                     <span className="badge cache-hit">
-                      Cache Hit · {(item.cache_similarity ?? 1).toFixed(2)} sim · saved{" "}
+                      Cache Hit · {(item.cache_similarity ?? 1).toFixed(3)} sim · saved{" "}
                       {item.tokens_saved} tok
                     </span>
                   )}

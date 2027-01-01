@@ -209,40 +209,68 @@ class LLMService:
 
         # Local deterministic grounded extractive-structured synthesizer
         q_tokens = set(tokenize_academic(question, remove_stopwords=True, stem=True))
-        scored_sentences: list[tuple[float, int, str, RetrievedChunk]] = []
+        scored_sentences: list[tuple[float, int, int, str, RetrievedChunk]] = []
         seen_norms: set[str] = set()
 
+        # Known sub-heading phrases inside sample notes that sometimes wrap onto the first sentence
+        heading_prefixes = re.compile(
+            r"^(?:"
+            r"Banker's Algorithm Data Structures|"
+            r"Time Complexity & Placement Tip|"
+            r"Safe State vs Unsafe State|"
+            r"Four Necessary Coffman Conditions|"
+            r"Deadlock Prevention Techniques|"
+            r"Deadlock Avoidance: Banker's Algorithm & Safe State|"
+            r"Core Scheduling Metrics|"
+            r"SJF, SRTF, and Round Robin|"
+            r"Paging and Translation Lookaside Buffer \(TLB\)|"
+            r"Page Replacement Policies: FIFO, LRU & Belady's Anomaly|"
+            r"Thrashing & Working Set Model|"
+            r"Race Condition & Critical Section Requirements|"
+            r"Mutex vs Semaphore \(Classic Interview Question\)|"
+            r"Why Normalize Relational Tables\?|"
+            r"Normal Forms: 1NF, 2NF, 3NF, and BCNF|"
+            r"ACID Properties Explained|"
+            r"Concurrency Anomalies & Isolation Levels|"
+            r"Why Databases Prefer B\+ Trees Over B-Trees in Databases|"
+            r"Why Databases Prefer B\+ Trees Over B-Trees|"
+            r"Fast Range Queries with Linked Leaves|"
+            r"Conflict Serializability & Precedence Graph|"
+            r"Strict 2PL vs MVCC|"
+            r"Transactions, ACID Properties & Recovery|"
+            r"Operating Systems — Unit \d+: [^.]*?(?=A deadlock|A system|CPU|Paging|A race)|"
+            r"DBMS Placement Revision — Normalization & Functional Dependencies|"
+            r"Indexing Internals: B-Tree vs B\+ Tree in Databases|"
+            r"Conflict Serializability, Two-Phase Locking & MVCC"
+            r")\s+",
+            flags=re.IGNORECASE,
+        )
+
         for idx, ch in enumerate(chunks, start=1):
-            # Unwrap PDF soft line breaks inside paragraphs so sentences never clip mid-clause
             unwrapped = re.sub(r"(?<!\n)\n(?!\n)", " ", ch.text)
             unwrapped = re.sub(r"\s+", " ", unwrapped).strip()
-            # Drop any stray PDF running header text that might still exist
             unwrapped = re.sub(
                 r"CiteGuard Demo Pack\s*\|[^|]*\|[^|]*\|[^|]*Page\s+\d+\s+of\s+\d+\s*",
                 "",
                 unwrapped,
                 flags=re.IGNORECASE,
             )
-            # Strip standalone trailing orphan markers like " 2."
             unwrapped = re.sub(r"\s+\d+\.$", "", unwrapped).strip()
-            # Never split right after a numbered heading digit like "1. " or "2. "
             raw_sents = re.split(r"(?<!\b\d)(?<=[.!?])\s+(?=[A-Z0-9\(])", unwrapped)
-            for sent in raw_sents:
+            for pos, sent in enumerate(raw_sents):
                 s = sent.strip(" •-\t")
-                # Strip leading numbered section headers & trailing orphan markers
                 s = re.sub(r"^\d+\.\s+[A-Za-z0-9 &/:,\+\-\(\)]+\?\s*", "", s)
-                s = re.sub(r"^[A-Za-z0-9 ,&\-]+?\s+\d+\.\s+[A-Za-z ]{2,28}:\s*", "", s)
                 s = re.sub(r"^Q\d+\s*\[[^\]]+\]:\s*", "", s)
+                s = re.sub(r"^\d+\.\s+", "", s)
+                # Strip mashed leading section heading up to 2 passes
+                s = heading_prefixes.sub("", s).strip()
+                s = heading_prefixes.sub("", s).strip()
                 s = re.sub(r"\s+\d+\.$", "", s).strip()
-                # Reject fragments that do not end cleanly with terminal punctuation
                 if not re.search(r"[.!?]$", s):
                     continue
                 if len(s) < 35 or len(s) > 460:
                     continue
                 if re.match(r"^\d+\.\s+[A-Za-z0-9 &/:,\+\-\(\)]+$", s):
-                    continue
-                # Skip title lines glued to orphan number like "Transactions, ACID Properties & Recovery 1."
-                if re.search(r"\s\d+\.$", s):
                     continue
                 norm_key = s[:65].lower()
                 if norm_key in seen_norms:
@@ -253,14 +281,17 @@ class LLMService:
                 list_bonus = 0.0
                 if "acid" in q_tokens and any(k in s.lower() for k in ("atomicity", "consistency", "isolation", "durability")):
                     list_bonus = 1.6
+                # Strict: every selected sentence must share at least 1 query token (or explicit ACID bonus)
+                # so unrelated sections on the same page (e.g. TLB for Belady's Anomaly) never bleed in!
+                if overlap == 0 and list_bonus == 0:
+                    continue
                 score = (overlap * 1.8) + (ch.relevance_score * 1.0) + list_bonus + (0.2 if ":" in s else 0.0)
-                if overlap > 0 or list_bonus > 0 or ch.relevance_score >= 0.45:
-                    scored_sentences.append((score, idx, s, ch))
+                scored_sentences.append((score, idx, pos, s, ch))
 
         scored_sentences.sort(key=lambda x: x[0], reverse=True)
-        selected = scored_sentences[:5]
+        top_selected = scored_sentences[:5]
 
-        if not selected:
+        if not top_selected:
             top_chunk = chunks[0]
             snippet = re.sub(r"\s+", " ", top_chunk.text).strip()[:320]
             answer = f"Based on your uploaded notes:\n\n- {snippet} [1]"
@@ -271,24 +302,29 @@ class LLMService:
                 output_tokens=estimate_tokens(answer),
             )
 
-        # Canonicalize citations so multiple chunks from the same (filename, page_number)
-        # share a single citation badge (eliminates duplicate [1] p.2, [2] p.2 chips!)
-        page_to_canon_idx: dict[tuple[str, int], int] = {}
-        canon_indices: list[int] = []
+        # Re-sort selected sentences into natural reading order (page, chunk_index, sentence pos)
+        # so lists like (1)...(2)...(4) and Atomicity->Consistency->Isolation->Durability flow cleanly!
+        top_selected.sort(key=lambda x: (x[4].filename, x[4].page_number, x[4].chunk_index, x[2]))
+
+        # Canonicalize citations by unique (filename, page_number) AND re-number sequentially
+        # starting at [1] (never emit [2] with no [1]!).
+        page_to_orig_idx: dict[tuple[str, int], int] = {}
+        page_to_display_idx: dict[tuple[str, int], int] = {}
+        orig_indices_ordered: list[int] = []
         mapped_selected: list[tuple[int, str]] = []
-        for _, idx, sent, ch in selected:
+        for _, idx, _, sent, ch in top_selected:
             page_key = (ch.filename, ch.page_number)
-            if page_key not in page_to_canon_idx:
-                page_to_canon_idx[page_key] = idx
-                canon_indices.append(idx)
-            mapped_selected.append((page_to_canon_idx[page_key], sent))
+            if page_key not in page_to_orig_idx:
+                page_to_orig_idx[page_key] = idx
+                orig_indices_ordered.append(idx)
+                page_to_display_idx[page_key] = len(orig_indices_ordered)
+            mapped_selected.append((page_to_display_idx[page_key], sent))
 
         lead_idx, lead_sent = mapped_selected[0]
         body_bullets = [f"- {sent} [{idx}]" for idx, sent in mapped_selected[1:5]]
-        cited_indices = sorted(set(canon_indices))
         doc_labels = ", ".join(
             f"**{chunks[i - 1].filename} (p.{chunks[i - 1].page_number})**"
-            for i in cited_indices
+            for i in orig_indices_ordered
         )
 
         lines = [f"{lead_sent} [{lead_idx}]"]
@@ -302,7 +338,7 @@ class LLMService:
 
         return GenerationResult(
             answer=answer,
-            cited_indices=cited_indices,
+            cited_indices=orig_indices_ordered,
             input_tokens=estimate_tokens(prompt_text),
             output_tokens=estimate_tokens(answer),
         )

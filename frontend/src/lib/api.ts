@@ -176,7 +176,7 @@ export interface PageDetail {
   full_text: string;
 }
 
-function resolveApiBase(): string {
+export function resolveApiBase(): string {
   const configured = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
   if (configured) return configured;
   if (typeof window !== "undefined") {

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   api,
+  resolveApiBase,
   type Citation,
   type DocumentInfo,
   type EvalResultsPayload,
@@ -146,7 +147,7 @@ export default function HomePage() {
           </span>
           <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
             <a
-              href={`${process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:8000"}/docs`}
+              href={`${resolveApiBase()}/docs`}
               target="_blank"
               rel="noreferrer"
               style={{ textDecoration: "underline" }}

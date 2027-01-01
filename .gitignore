@@ -16,3 +16,4 @@ frontend/out/
 data/
 uploads/
 .DS_Store
+.firebaserc

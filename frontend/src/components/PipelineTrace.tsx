@@ -118,32 +118,36 @@ export function PipelineTrace({ selected }: PipelineTraceProps) {
                     <div className="rewrite-box">→ {toQuery}</div>
                   )}
 
-                  {candidates && candidates.length > 0 && (
-                    <table className="candidates-table">
-                      <thead>
-                        <tr>
-                          <th>Page</th>
-                          <th>RRF</th>
-                          <th>Vec</th>
-                          <th>BM25</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {candidates.map((row, rIdx) => (
-                          <tr key={`${row.doc}-${rIdx}`}>
-                            <td title={row.doc}>
-                              {row.doc.replace(/\.pdf/i, "").length > 22
-                                ? `${row.doc.replace(/\.pdf/i, "").slice(0, 15)}… ${row.doc.split(" ").pop()}`
-                                : row.doc.replace(/\.pdf/i, "")}
-                            </td>
-                            <td>{row.rrf.toFixed(4)}</td>
-                            <td>{row.dense.toFixed(2)}</td>
-                            <td>{row.bm25.toFixed(2)}</td>
+                  {candidates && candidates.length > 0 && (() => {
+                    const stepMode = String(step.details?.mode || "hybrid");
+                    const isHybrid = stepMode === "hybrid";
+                    return (
+                      <table className="candidates-table">
+                        <thead>
+                          <tr>
+                            <th>Page</th>
+                            {isHybrid && <th>RRF</th>}
+                            {stepMode !== "bm25" && <th>Vec</th>}
+                            {stepMode !== "vector" && <th>BM25</th>}
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  )}
+                        </thead>
+                        <tbody>
+                          {candidates.map((row, rIdx) => (
+                            <tr key={`${row.doc}-${rIdx}`}>
+                              <td title={row.doc}>
+                                {row.doc.replace(/\.pdf/i, "").length > 22
+                                  ? `${row.doc.replace(/\.pdf/i, "").slice(0, 15)}… ${row.doc.split(" ").pop()}`
+                                  : row.doc.replace(/\.pdf/i, "")}
+                              </td>
+                              {isHybrid && <td>{row.rrf.toFixed(4)}</td>}
+                              {stepMode !== "bm25" && <td>{row.dense.toFixed(2)}</td>}
+                              {stepMode !== "vector" && <td>{row.bm25.toFixed(2)}</td>}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    );
+                  })()}
                 </div>
               );
             })}

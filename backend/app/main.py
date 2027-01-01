@@ -141,11 +141,36 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origin_list + ["*"],
+    allow_origins=settings.cors_origin_list,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
 )
+
+
+def _deduplicate_page_chunks(texts: list[str]) -> str:
+    """Stitch overlapping chunks from the same PDF page without repeating overlapping sentences."""
+    if not texts:
+        return ""
+    merged = texts[0].strip()
+    for nxt in texts[1:]:
+        nxt_clean = nxt.strip()
+        if not nxt_clean:
+            continue
+        # Find longest suffix of merged matching prefix of nxt_clean
+        max_ol = min(len(merged), len(nxt_clean), 420)
+        overlap = 0
+        for length in range(max_ol, 20, -1):
+            if merged.endswith(nxt_clean[:length]):
+                overlap = length
+                break
+        if overlap > 0:
+            remainder = nxt_clean[overlap:].lstrip()
+            if remainder:
+                merged = f"{merged} {remainder}"
+        else:
+            merged = f"{merged}\n\n{nxt_clean}"
+    return merged
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -182,6 +207,9 @@ async def list_documents() -> list[DocumentInfo]:
     return container.store.list_documents()
 
 
+MAX_UPLOAD_BYTES = 25 * 1024 * 1024
+
+
 @app.post("/api/documents/upload", response_model=DocumentInfo)
 async def upload_document(
     file: UploadFile = File(...),
@@ -195,13 +223,29 @@ async def upload_document(
     doc_id = f"doc_{uuid.uuid4().hex[:10]}"
     dest_path = container.uploads_dir / f"{doc_id}_{safe_name}"
 
-    content = await file.read()
-    if len(content) == 0:
-        raise HTTPException(status_code=400, detail="Uploaded PDF is empty.")
-    if len(content) > 25 * 1024 * 1024:
-        raise HTTPException(status_code=413, detail="PDF exceeds 25 MB limit.")
+    total_bytes = 0
+    first_chunk = b""
+    try:
+        with dest_path.open("wb") as out_f:
+            while True:
+                chunk = await file.read(1024 * 1024)
+                if not chunk:
+                    break
+                if total_bytes == 0:
+                    first_chunk = chunk[:8]
+                    if not first_chunk.startswith(b"%PDF-"):
+                        raise HTTPException(status_code=400, detail="Invalid PDF file header.")
+                total_bytes += len(chunk)
+                if total_bytes > MAX_UPLOAD_BYTES:
+                    raise HTTPException(status_code=413, detail="PDF exceeds 25 MB limit.")
+                out_f.write(chunk)
+    except HTTPException:
+        dest_path.unlink(missing_ok=True)
+        raise
 
-    dest_path.write_bytes(content)
+    if total_bytes == 0:
+        dest_path.unlink(missing_ok=True)
+        raise HTTPException(status_code=400, detail="Uploaded PDF is empty.")
 
     try:
         _, page_count, chunks = extract_pdf_chunks(
@@ -231,7 +275,7 @@ async def upload_document(
         doc_type=doc_type,
         page_count=page_count,
         chunk_count=len(chunks),
-        file_size_bytes=len(content),
+        file_size_bytes=total_bytes,
         uploaded_at=datetime.now(timezone.utc).isoformat(),
         is_sample=False,
     )
@@ -256,7 +300,10 @@ async def delete_document(doc_id: str) -> dict:
     container.retriever.delete_document(doc_id)
     container.store.delete_document(doc_id)
 
-    for candidate in container.uploads_dir.glob(f"*{doc.filename}"):
+    for candidate in (
+        container.uploads_dir / f"{doc_id}_{doc.filename}",
+        container.uploads_dir / doc.filename,
+    ):
         candidate.unlink(missing_ok=True)
 
     new_ver = container.cache.invalidate_corpus()
@@ -278,7 +325,7 @@ async def get_document_page(doc_id: str, page_number: int) -> dict:
         "page_number": page_number,
         "page_count": doc.page_count,
         "chunks": [c.model_dump() for c in chunks],
-        "full_text": "\n\n".join(c.text for c in chunks),
+        "full_text": _deduplicate_page_chunks([c.text for c in chunks]),
     }
 
 

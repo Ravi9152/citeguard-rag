@@ -53,8 +53,10 @@ async def test_grounded_cited_answer(rag_system: CiteGuardRAGGraph):
     assert resp.refused is False
     assert resp.cache_hit is False
     assert len(resp.citations) >= 1
+    assert resp.citations[0].index == 1
     assert resp.citations[0].filename == "OS_Unit3_Deadlocks_Paging.pdf"
     assert resp.citations[0].page_number == 2
+    assert "[1]" in resp.answer
     assert "O(m" in resp.answer or "Banker" in resp.answer
     assert resp.grounding_score >= 0.35
 

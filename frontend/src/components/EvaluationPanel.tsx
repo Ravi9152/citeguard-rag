@@ -60,7 +60,7 @@ export function EvaluationPanel({
           </div>
           <div className="kpi-sub">
             {metrics
-              ? `${metrics.cache.hits} hits / ${metrics.cache.misses} misses (${metrics.cache.backend})`
+              ? `${metrics.cache.hits} ${metrics.cache.hits === 1 ? "hit" : "hits"} / ${metrics.cache.misses} ${metrics.cache.misses === 1 ? "miss" : "misses"} (${metrics.cache.backend})`
               : "No telemetry yet"}
           </div>
         </div>
@@ -88,7 +88,7 @@ export function EvaluationPanel({
           </div>
           <div className="kpi-sub">
             {metrics
-              ? `${metrics.refusal_count} refusals (${metrics.refusal_rate_pct}%)`
+              ? `${metrics.refusal_count} ${metrics.refusal_count === 1 ? "refusal" : "refusals"} (${metrics.refusal_rate_pct}%)`
               : "—"}
           </div>
         </div>
@@ -232,7 +232,7 @@ export function EvaluationPanel({
                 className="badge"
                 title="Clearing the shared cache is locked on the public demo showcase"
               >
-                Locked
+                Clear Cache: Locked
               </span>
             ) : confirmClear ? (
               <div style={{ display: "flex", gap: 6 }}>
