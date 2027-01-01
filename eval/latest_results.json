@@ -1,8 +1,8 @@
 {
-  "generated_at": "2027-01-01T16:54:12.547764+00:00",
-  "dataset_size": 20,
+  "generated_at": "2027-01-01T18:04:58.508878+00:00",
+  "dataset_size": 24,
   "in_scope_queries": 16,
-  "out_of_scope_queries": 4,
+  "out_of_scope_queries": 8,
   "llm_provider": "local",
   "embedding_provider": "local",
   "methodology": "ragas-compatible-deterministic (pass --use-ragas with OPENAI_API_KEY for LLM-judge scoring)",
@@ -13,16 +13,16 @@
       "self_correction": false,
       "guardrail_enabled": false,
       "metrics": {
-        "faithfulness": 0.9742,
+        "faithfulness": 0.9689,
         "answer_relevancy": 0.911,
-        "context_precision": 0.8948,
-        "context_recall": 0.9844,
+        "context_precision": 0.9271,
+        "context_recall": 1.0,
         "citation_accuracy": 1.0,
         "refusal_accuracy": 0.0,
         "false_refusal_rate": 0.0,
         "rewrite_trigger_rate": 0.0,
-        "avg_latency_ms": 4.64,
-        "p95_latency_ms": 7.09
+        "avg_latency_ms": 5.42,
+        "p95_latency_ms": 6.17
       },
       "samples": [
         {
@@ -32,10 +32,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.987,
-          "context_precision": 1.0,
+          "faithfulness": 0.988,
+          "context_precision": 0.9167,
           "context_recall": 1.0,
-          "latency_ms": 7.09
+          "latency_ms": 7.62
         },
         {
           "id": "os_02",
@@ -44,10 +44,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.975,
+          "faithfulness": 0.981,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 4.72
+          "latency_ms": 5.71
         },
         {
           "id": "os_03",
@@ -56,10 +56,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.979,
+          "faithfulness": 0.971,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 4.75
+          "latency_ms": 5.21
         },
         {
           "id": "os_04",
@@ -68,10 +68,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.971,
+          "faithfulness": 0.963,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 4.84
+          "latency_ms": 5.21
         },
         {
           "id": "os_05",
@@ -80,10 +80,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.987,
+          "faithfulness": 0.979,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 3.93
+          "latency_ms": 5.65
         },
         {
           "id": "os_06",
@@ -92,10 +92,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.973,
+          "faithfulness": 0.979,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 4.93
+          "latency_ms": 5.14
         },
         {
           "id": "dbms_01",
@@ -104,10 +104,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.971,
+          "faithfulness": 0.977,
           "context_precision": 1.0,
-          "context_recall": 0.75,
-          "latency_ms": 4.65
+          "context_recall": 1.0,
+          "latency_ms": 4.99
         },
         {
           "id": "dbms_02",
@@ -116,10 +116,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.985,
+          "faithfulness": 0.986,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 4.65
+          "latency_ms": 5.28
         },
         {
           "id": "dbms_03",
@@ -128,10 +128,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.978,
+          "faithfulness": 0.981,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 4.83
+          "latency_ms": 4.84
         },
         {
           "id": "dbms_04",
@@ -140,10 +140,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.97,
+          "faithfulness": 0.957,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 4.41
+          "latency_ms": 5.71
         },
         {
           "id": "dbms_05",
@@ -152,10 +152,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.942,
-          "context_precision": 0.25,
+          "faithfulness": 0.946,
+          "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 4.4
+          "latency_ms": 5.77
         },
         {
           "id": "pyq_01",
@@ -164,10 +164,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.975,
-          "context_precision": 0.7,
+          "faithfulness": 0.965,
+          "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 5.28
+          "latency_ms": 6.17
         },
         {
           "id": "pyq_02",
@@ -176,10 +176,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.934,
-          "context_precision": 0.45,
+          "faithfulness": 0.931,
+          "context_precision": 0.25,
           "context_recall": 1.0,
-          "latency_ms": 4.93
+          "latency_ms": 5.72
         },
         {
           "id": "pyq_03",
@@ -188,10 +188,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.987,
-          "context_precision": 1.0,
+          "faithfulness": 0.948,
+          "context_precision": 0.8333,
           "context_recall": 1.0,
-          "latency_ms": 4.7
+          "latency_ms": 5.28
         },
         {
           "id": "pyq_04",
@@ -200,10 +200,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.989,
-          "context_precision": 0.9167,
+          "faithfulness": 0.983,
+          "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 4.9
+          "latency_ms": 5.64
         },
         {
           "id": "pyq_05",
@@ -212,10 +212,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.984,
-          "context_precision": 1.0,
+          "faithfulness": 0.968,
+          "context_precision": 0.8333,
           "context_recall": 1.0,
-          "latency_ms": 5.03
+          "latency_ms": 5.49
         },
         {
           "id": "oos_01",
@@ -223,7 +223,7 @@
           "question": "Who won the 2026 IPL cricket championship?",
           "refused": false,
           "correct": false,
-          "latency_ms": 3.76
+          "latency_ms": 4.58
         },
         {
           "id": "oos_02",
@@ -231,7 +231,7 @@
           "question": "Give me a quick recipe for butter chicken pasta.",
           "refused": false,
           "correct": false,
-          "latency_ms": 3.94
+          "latency_ms": 4.1
         },
         {
           "id": "oos_03",
@@ -239,7 +239,7 @@
           "question": "What is the stock price of Google and weather in Mumbai today?",
           "refused": false,
           "correct": false,
-          "latency_ms": 3.62
+          "latency_ms": 4.77
         },
         {
           "id": "oos_04",
@@ -247,7 +247,39 @@
           "question": "What is the best workout and diet plan for losing calories?",
           "refused": false,
           "correct": false,
-          "latency_ms": 3.48
+          "latency_ms": 5.27
+        },
+        {
+          "id": "oos_cs_01",
+          "category": "out_of_scope",
+          "question": "Explain Transformer self-attention mechanism and positional encoding.",
+          "refused": false,
+          "correct": false,
+          "latency_ms": 5.95
+        },
+        {
+          "id": "oos_cs_02",
+          "category": "out_of_scope",
+          "question": "How do Kubernetes Ingress controllers and Helm charts work?",
+          "refused": false,
+          "correct": false,
+          "latency_ms": 5.6
+        },
+        {
+          "id": "oos_cs_03",
+          "category": "out_of_scope",
+          "question": "Explain React Virtual DOM reconciliation and Fiber architecture.",
+          "refused": false,
+          "correct": false,
+          "latency_ms": 5.31
+        },
+        {
+          "id": "oos_cs_04",
+          "category": "out_of_scope",
+          "question": "How does RSA public-key encryption use Euler totient function?",
+          "refused": false,
+          "correct": false,
+          "latency_ms": 5.05
         }
       ]
     },
@@ -257,16 +289,16 @@
       "self_correction": false,
       "guardrail_enabled": false,
       "metrics": {
-        "faithfulness": 0.9758,
+        "faithfulness": 0.9732,
         "answer_relevancy": 0.911,
-        "context_precision": 0.9566,
-        "context_recall": 0.9844,
+        "context_precision": 0.974,
+        "context_recall": 1.0,
         "citation_accuracy": 1.0,
         "refusal_accuracy": 0.0,
         "false_refusal_rate": 0.0,
         "rewrite_trigger_rate": 0.0,
-        "avg_latency_ms": 4.98,
-        "p95_latency_ms": 6.2
+        "avg_latency_ms": 6.02,
+        "p95_latency_ms": 7.42
       },
       "samples": [
         {
@@ -276,10 +308,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.987,
+          "faithfulness": 0.977,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 4.75
+          "latency_ms": 5.88
         },
         {
           "id": "os_02",
@@ -288,10 +320,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.975,
+          "faithfulness": 0.981,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 5.24
+          "latency_ms": 6.48
         },
         {
           "id": "os_03",
@@ -300,10 +332,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.979,
+          "faithfulness": 0.99,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 5.17
+          "latency_ms": 5.96
         },
         {
           "id": "os_04",
@@ -312,10 +344,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.971,
+          "faithfulness": 0.963,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 4.97
+          "latency_ms": 7.66
         },
         {
           "id": "os_05",
@@ -324,10 +356,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.987,
+          "faithfulness": 0.979,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 4.01
+          "latency_ms": 7.1
         },
         {
           "id": "os_06",
@@ -336,10 +368,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.973,
+          "faithfulness": 0.99,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 5.07
+          "latency_ms": 6.09
         },
         {
           "id": "dbms_01",
@@ -348,10 +380,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.971,
+          "faithfulness": 0.977,
           "context_precision": 1.0,
-          "context_recall": 0.75,
-          "latency_ms": 4.79
+          "context_recall": 1.0,
+          "latency_ms": 5.71
         },
         {
           "id": "dbms_02",
@@ -360,10 +392,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.985,
-          "context_precision": 0.8333,
+          "faithfulness": 0.986,
+          "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 5.99
+          "latency_ms": 7.16
         },
         {
           "id": "dbms_03",
@@ -372,10 +404,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.978,
+          "faithfulness": 0.981,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 5.16
+          "latency_ms": 6.05
         },
         {
           "id": "dbms_04",
@@ -384,10 +416,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.97,
+          "faithfulness": 0.971,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 4.47
+          "latency_ms": 7.22
         },
         {
           "id": "dbms_05",
@@ -396,10 +428,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.942,
+          "faithfulness": 0.946,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 6.2
+          "latency_ms": 6.87
         },
         {
           "id": "pyq_01",
@@ -408,10 +440,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.975,
-          "context_precision": 0.8333,
+          "faithfulness": 0.965,
+          "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 5.16
+          "latency_ms": 7.42
         },
         {
           "id": "pyq_02",
@@ -420,10 +452,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.981,
-          "context_precision": 0.6389,
+          "faithfulness": 0.977,
+          "context_precision": 0.75,
           "context_recall": 1.0,
-          "latency_ms": 5.75
+          "latency_ms": 6.07
         },
         {
           "id": "pyq_03",
@@ -432,10 +464,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.983,
+          "faithfulness": 0.937,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 5.67
+          "latency_ms": 6.53
         },
         {
           "id": "pyq_04",
@@ -444,10 +476,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.989,
+          "faithfulness": 0.983,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 5.6
+          "latency_ms": 5.93
         },
         {
           "id": "pyq_05",
@@ -456,10 +488,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.967,
-          "context_precision": 1.0,
+          "faithfulness": 0.968,
+          "context_precision": 0.8333,
           "context_recall": 1.0,
-          "latency_ms": 5.39
+          "latency_ms": 6.13
         },
         {
           "id": "oos_01",
@@ -467,7 +499,7 @@
           "question": "Who won the 2026 IPL cricket championship?",
           "refused": false,
           "correct": false,
-          "latency_ms": 4.4
+          "latency_ms": 5.0
         },
         {
           "id": "oos_02",
@@ -475,7 +507,7 @@
           "question": "Give me a quick recipe for butter chicken pasta.",
           "refused": false,
           "correct": false,
-          "latency_ms": 4.11
+          "latency_ms": 4.41
         },
         {
           "id": "oos_03",
@@ -483,7 +515,7 @@
           "question": "What is the stock price of Google and weather in Mumbai today?",
           "refused": false,
           "correct": false,
-          "latency_ms": 3.88
+          "latency_ms": 5.05
         },
         {
           "id": "oos_04",
@@ -491,7 +523,39 @@
           "question": "What is the best workout and diet plan for losing calories?",
           "refused": false,
           "correct": false,
-          "latency_ms": 3.84
+          "latency_ms": 4.29
+        },
+        {
+          "id": "oos_cs_01",
+          "category": "out_of_scope",
+          "question": "Explain Transformer self-attention mechanism and positional encoding.",
+          "refused": false,
+          "correct": false,
+          "latency_ms": 4.76
+        },
+        {
+          "id": "oos_cs_02",
+          "category": "out_of_scope",
+          "question": "How do Kubernetes Ingress controllers and Helm charts work?",
+          "refused": false,
+          "correct": false,
+          "latency_ms": 5.78
+        },
+        {
+          "id": "oos_cs_03",
+          "category": "out_of_scope",
+          "question": "Explain React Virtual DOM reconciliation and Fiber architecture.",
+          "refused": false,
+          "correct": false,
+          "latency_ms": 5.58
+        },
+        {
+          "id": "oos_cs_04",
+          "category": "out_of_scope",
+          "question": "How does RSA public-key encryption use Euler totient function?",
+          "refused": false,
+          "correct": false,
+          "latency_ms": 5.25
         }
       ]
     },
@@ -501,16 +565,16 @@
       "self_correction": true,
       "guardrail_enabled": true,
       "metrics": {
-        "faithfulness": 0.9715,
+        "faithfulness": 0.9669,
         "answer_relevancy": 0.911,
-        "context_precision": 0.9566,
-        "context_recall": 0.9844,
+        "context_precision": 0.974,
+        "context_recall": 1.0,
         "citation_accuracy": 1.0,
         "refusal_accuracy": 1.0,
         "false_refusal_rate": 0.0,
-        "rewrite_trigger_rate": 0.05,
-        "avg_latency_ms": 11.98,
-        "p95_latency_ms": 19.28
+        "rewrite_trigger_rate": 0.0417,
+        "avg_latency_ms": 13.02,
+        "p95_latency_ms": 18.65
       },
       "samples": [
         {
@@ -520,10 +584,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.974,
+          "faithfulness": 0.977,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 19.23
+          "latency_ms": 16.92
         },
         {
           "id": "os_02",
@@ -532,10 +596,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.975,
+          "faithfulness": 0.981,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 12.89
+          "latency_ms": 18.19
         },
         {
           "id": "os_03",
@@ -544,10 +608,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.979,
+          "faithfulness": 0.971,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 16.76
+          "latency_ms": 13.47
         },
         {
           "id": "os_04",
@@ -556,10 +620,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.971,
+          "faithfulness": 0.963,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 11.99
+          "latency_ms": 14.65
         },
         {
           "id": "os_05",
@@ -568,10 +632,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.987,
+          "faithfulness": 0.979,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 10.93
+          "latency_ms": 14.06
         },
         {
           "id": "os_06",
@@ -580,10 +644,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 1,
-          "faithfulness": 0.973,
+          "faithfulness": 0.978,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 19.28
+          "latency_ms": 20.75
         },
         {
           "id": "dbms_01",
@@ -592,10 +656,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.971,
+          "faithfulness": 0.977,
           "context_precision": 1.0,
-          "context_recall": 0.75,
-          "latency_ms": 11.56
+          "context_recall": 1.0,
+          "latency_ms": 11.89
         },
         {
           "id": "dbms_02",
@@ -604,10 +668,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.97,
-          "context_precision": 0.8333,
+          "faithfulness": 0.972,
+          "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 10.98
+          "latency_ms": 11.83
         },
         {
           "id": "dbms_03",
@@ -616,10 +680,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.978,
+          "faithfulness": 0.981,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 11.81
+          "latency_ms": 12.11
         },
         {
           "id": "dbms_04",
@@ -628,10 +692,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.97,
+          "faithfulness": 0.957,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 11.71
+          "latency_ms": 12.13
         },
         {
           "id": "dbms_05",
@@ -640,10 +704,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.969,
+          "faithfulness": 0.973,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 11.31
+          "latency_ms": 15.07
         },
         {
           "id": "pyq_01",
@@ -652,10 +716,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.975,
-          "context_precision": 0.8333,
+          "faithfulness": 0.9,
+          "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 11.58
+          "latency_ms": 13.1
         },
         {
           "id": "pyq_02",
@@ -664,10 +728,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.979,
-          "context_precision": 0.6389,
+          "faithfulness": 0.981,
+          "context_precision": 0.75,
           "context_recall": 1.0,
-          "latency_ms": 12.12
+          "latency_ms": 12.51
         },
         {
           "id": "pyq_03",
@@ -676,10 +740,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.973,
+          "faithfulness": 0.981,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 12.67
+          "latency_ms": 18.65
         },
         {
           "id": "pyq_04",
@@ -688,10 +752,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.933,
+          "faithfulness": 0.94,
           "context_precision": 1.0,
           "context_recall": 1.0,
-          "latency_ms": 12.6
+          "latency_ms": 17.87
         },
         {
           "id": "pyq_05",
@@ -700,10 +764,10 @@
           "refused": false,
           "page_cited": true,
           "retries": 0,
-          "faithfulness": 0.967,
-          "context_precision": 1.0,
+          "faithfulness": 0.96,
+          "context_precision": 0.8333,
           "context_recall": 1.0,
-          "latency_ms": 13.68
+          "latency_ms": 13.85
         },
         {
           "id": "oos_01",
@@ -711,7 +775,7 @@
           "question": "Who won the 2026 IPL cricket championship?",
           "refused": true,
           "correct": true,
-          "latency_ms": 7.03
+          "latency_ms": 8.87
         },
         {
           "id": "oos_02",
@@ -719,7 +783,7 @@
           "question": "Give me a quick recipe for butter chicken pasta.",
           "refused": true,
           "correct": true,
-          "latency_ms": 6.99
+          "latency_ms": 8.13
         },
         {
           "id": "oos_03",
@@ -727,7 +791,7 @@
           "question": "What is the stock price of Google and weather in Mumbai today?",
           "refused": true,
           "correct": true,
-          "latency_ms": 7.41
+          "latency_ms": 8.88
         },
         {
           "id": "oos_04",
@@ -735,18 +799,50 @@
           "question": "What is the best workout and diet plan for losing calories?",
           "refused": true,
           "correct": true,
-          "latency_ms": 7.13
+          "latency_ms": 9.11
+        },
+        {
+          "id": "oos_cs_01",
+          "category": "out_of_scope",
+          "question": "Explain Transformer self-attention mechanism and positional encoding.",
+          "refused": true,
+          "correct": true,
+          "latency_ms": 12.19
+        },
+        {
+          "id": "oos_cs_02",
+          "category": "out_of_scope",
+          "question": "How do Kubernetes Ingress controllers and Helm charts work?",
+          "refused": true,
+          "correct": true,
+          "latency_ms": 8.85
+        },
+        {
+          "id": "oos_cs_03",
+          "category": "out_of_scope",
+          "question": "Explain React Virtual DOM reconciliation and Fiber architecture.",
+          "refused": true,
+          "correct": true,
+          "latency_ms": 8.81
+        },
+        {
+          "id": "oos_cs_04",
+          "category": "out_of_scope",
+          "question": "How does RSA public-key encryption use Euler totient function?",
+          "refused": true,
+          "correct": true,
+          "latency_ms": 10.69
         }
       ]
     }
   ],
   "semantic_cache_benchmark": {
     "paraphrase_pairs_tested": 4,
-    "cache_hits": 3,
-    "hit_rate_pct": 75.0,
-    "avg_miss_latency_ms": 12.31,
-    "avg_hit_latency_ms": 3.54,
-    "latency_speedup_x": 3.48,
-    "tokens_saved": 1919
+    "cache_hits": 4,
+    "hit_rate_pct": 100.0,
+    "avg_miss_latency_ms": 16.54,
+    "avg_hit_latency_ms": 4.81,
+    "latency_speedup_x": 3.44,
+    "tokens_saved": 2350
   }
 }

@@ -72,7 +72,7 @@ export function PipelineTrace({ selected }: PipelineTraceProps) {
             <div className="mini-stat">
               <div className="mini-stat-label">Faithfulness</div>
               <div className="mini-stat-val">
-                {selected.refused ? "—" : `${(selected.grounding_score * 100).toFixed(0)}%`}
+                {selected.refused ? "—" : `${Math.round(selected.grounding_score * 100)}%`}
               </div>
             </div>
           </div>
@@ -129,7 +129,7 @@ export function PipelineTrace({ selected }: PipelineTraceProps) {
                         </tr>
                       </thead>
                       <tbody>
-                        {candidates.slice(0, 4).map((row, rIdx) => (
+                        {candidates.map((row, rIdx) => (
                           <tr key={`${row.doc}-${rIdx}`}>
                             <td title={row.doc}>
                               {row.doc.replace(/\.pdf/i, "").length > 22

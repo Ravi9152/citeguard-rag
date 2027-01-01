@@ -101,7 +101,11 @@ export default function HomePage() {
         )}
 
         {activeTab === "library" && (
-          <DocumentLibrary documents={documents} onRefresh={refreshAll} />
+          <DocumentLibrary
+            documents={documents}
+            vectorBackend={health?.vector_backend}
+            onRefresh={refreshAll}
+          />
         )}
 
         {activeTab === "benchmarks" && (
@@ -112,6 +116,55 @@ export default function HomePage() {
           />
         )}
       </main>
+
+      <footer
+        style={{
+          borderTop: "1px solid var(--border)",
+          padding: "16px 24px",
+          fontSize: 12,
+          color: "var(--ink-muted)",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 1380,
+            margin: "0 auto",
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+          }}
+        >
+          <span>
+            <strong>CiteGuard RAG</strong> · Active mode:{" "}
+            {health
+              ? `${health.vector_backend} · ${health.cache_backend} cache · LLM: ${health.llm_provider}`
+              : "connecting"}
+            {" "}— Full Qdrant + Redis + SQLite + OpenAI/Gemini stack configured in Docker Compose.
+          </span>
+          <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+            <a
+              href={`${process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:8000"}/docs`}
+              target="_blank"
+              rel="noreferrer"
+              style={{ textDecoration: "underline" }}
+            >
+              API Docs (Swagger) ↗
+            </a>
+            {process.env.NEXT_PUBLIC_GITHUB_URL && (
+              <a
+                href={process.env.NEXT_PUBLIC_GITHUB_URL}
+                target="_blank"
+                rel="noreferrer"
+                style={{ textDecoration: "underline" }}
+              >
+                GitHub Source ↗
+              </a>
+            )}
+          </div>
+        </div>
+      </footer>
 
       <PdfCitationDrawer
         citation={activeCitation}

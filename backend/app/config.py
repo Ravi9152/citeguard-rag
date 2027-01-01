@@ -52,14 +52,17 @@ class Settings(BaseSettings):
     groq_model: str = "llama-3.3-70b-versatile"
 
     # Retrieval & Chunking parameters
-    chunk_size: int = 720
-    chunk_overlap: int = 140
+    chunk_size: int = 880
+    chunk_overlap: int = 160
     top_k_dense: int = 10
     top_k_bm25: int = 10
     top_k_final: int = 5
     rrf_k: int = 60
     rrf_weight_dense: float = 0.55
     rrf_weight_bm25: float = 0.45
+
+    # Demo protection (prevents visitors from wiping seeded Demo Pack PDFs in public production)
+    protect_demo_docs: bool = True
 
     # Self-Corrective LangGraph Guardrails
     max_retries: int = 2

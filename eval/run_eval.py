@@ -211,7 +211,7 @@ async def benchmark_semantic_cache(rag: CiteGuardRAGGraph) -> dict:
         ),
         (
             "Why do databases prefer B+ Trees over B-Trees for range queries?",
-            "Why prefer B+ tree indexing over B-tree for DBMS range queries?",
+            "Why are B+ trees better than B-trees for database range scans?",
         ),
         (
             "What is the time complexity of Banker's Algorithm safety check?",

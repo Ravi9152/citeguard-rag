@@ -59,10 +59,35 @@ def light_stem(word: str) -> str:
     return w
 
 
+SYNONYM_MAP = {
+    "better": "prefer",
+    "faster": "prefer",
+    "superior": "prefer",
+    "scan": "query",
+    "scans": "query",
+    "queries": "query",
+    "databases": "database",
+    "db": "database",
+    "b-tree": "btree",
+    "b-trees": "btree",
+    "btrees": "btree",
+    "range": "range",
+    "trees": "tree",
+}
+
+
 def tokenize_academic(text: str, remove_stopwords: bool = True, stem: bool = True) -> list[str]:
     """Tokenize text while keeping CS terms like B+, 2NF, BCNF, O(log n), C++."""
-    normalized = text.replace("B+ tree", "bplus_tree").replace("B+-tree", "bplus_tree").replace("B+", "bplus")
-    normalized = normalized.replace("C++", "cpp").replace("RDBMS", "rdbms")
+    normalized = (
+        text.replace("B+ tree", "bplus_tree")
+        .replace("B+ trees", "bplus_tree")
+        .replace("B+-tree", "bplus_tree")
+        .replace("B+ Tree", "bplus_tree")
+        .replace("B+ Trees", "bplus_tree")
+        .replace("B+", "bplus")
+        .replace("C++", "cpp")
+        .replace("RDBMS", "rdbms")
+    )
     raw_tokens = TOKEN_PATTERN.findall(normalized.lower())
     out: list[str] = []
     for tok in raw_tokens:
@@ -71,18 +96,32 @@ def tokenize_academic(text: str, remove_stopwords: bool = True, stem: bool = Tru
             continue
         if remove_stopwords and clean in STOPWORDS:
             continue
+        if clean in SYNONYM_MAP:
+            clean = SYNONYM_MAP[clean]
         if stem:
             clean = light_stem(clean)
         if remove_stopwords and clean in STOPWORDS:
             continue
+        if clean in SYNONYM_MAP:
+            clean = SYNONYM_MAP[clean]
         out.append(clean)
     return out
 
 
 def clean_pdf_text(text: str) -> str:
-    """Fix hyphenated wraps, bullet symbols, and noisy whitespace from PDF text."""
+    """Fix hyphenated wraps, remove running PDF header/footer lines, and normalize whitespace."""
     text = text.replace("\u00a0", " ").replace("\r\n", "\n").replace("\r", "\n")
     text = re.sub(r"(\w)-\n(\w)", r"\1\2", text)
+    cleaned_lines: list[str] = []
+    for raw_line in text.split("\n"):
+        line = raw_line.strip()
+        # Strip CiteGuard running headers & generic "Page X of Y" footers
+        if re.match(r"^CiteGuard Demo Pack\s*\|", line, flags=re.IGNORECASE):
+            continue
+        if re.match(r"^Page\s+\d+\s+of\s+\d+$", line, flags=re.IGNORECASE):
+            continue
+        cleaned_lines.append(line)
+    text = "\n".join(cleaned_lines)
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
@@ -90,13 +129,16 @@ def clean_pdf_text(text: str) -> str:
 
 def chunk_page_text(
     text: str,
-    chunk_size: int = 720,
-    chunk_overlap: int = 140,
+    chunk_size: int = 880,
+    chunk_overlap: int = 160,
 ) -> list[str]:
-    """Split a single page's text into overlapping chunks without crossing page boundaries."""
+    """Split a single page's text into overlapping sentence-aligned chunks without crossing page boundaries."""
     cleaned = clean_pdf_text(text)
     if not cleaned:
         return []
+    # Normalize single soft newlines inside paragraphs so sentences flow intact
+    cleaned = re.sub(r"(?<!\n)\n(?!\n)", " ", cleaned)
+    cleaned = re.sub(r"[ \t]+", " ", cleaned).strip()
     if len(cleaned) <= chunk_size:
         return [cleaned]
 
@@ -107,16 +149,14 @@ def chunk_page_text(
     while start < length:
         end = min(start + chunk_size, length)
         if end < length:
-            # Prefer breaking on paragraph boundary, then sentence end, then whitespace
-            para_break = cleaned.rfind("\n\n", start + int(chunk_size * 0.45), end)
+            para_break = cleaned.rfind("\n\n", start + int(chunk_size * 0.4), end)
             if para_break != -1:
                 end = para_break
             else:
                 sent_break = max(
-                    cleaned.rfind(". ", start + int(chunk_size * 0.5), end),
-                    cleaned.rfind("?\n", start + int(chunk_size * 0.5), end),
-                    cleaned.rfind(":\n", start + int(chunk_size * 0.5), end),
-                    cleaned.rfind("\n", start + int(chunk_size * 0.55), end),
+                    cleaned.rfind(". ", start + int(chunk_size * 0.35), end),
+                    cleaned.rfind("? ", start + int(chunk_size * 0.35), end),
+                    cleaned.rfind("! ", start + int(chunk_size * 0.35), end),
                 )
                 if sent_break != -1:
                     end = sent_break + 1
@@ -131,13 +171,15 @@ def chunk_page_text(
 
         if end >= length:
             break
-        next_start = max(end - chunk_overlap, start + 1)
-        # Snap next_start forward to nearest word boundary for clean overlap
-        if next_start > 0 and cleaned[next_start - 1].isalnum():
-            ws = cleaned.find(" ", next_start, min(next_start + 30, length))
-            if ws != -1:
-                next_start = ws + 1
-        start = next_start
+        # Start next chunk cleanly at the beginning of a sentence inside the overlap window
+        target_start = max(end - chunk_overlap, start + 1)
+        prev_sent = cleaned.rfind(". ", start + 1, end - 20)
+        if prev_sent != -1 and prev_sent + 2 >= max(target_start - 120, start + 1):
+            next_start = prev_sent + 2
+        else:
+            ws = cleaned.find(" ", target_start, min(target_start + 40, length))
+            next_start = ws + 1 if ws != -1 else target_start
+        start = max(next_start, start + 1)
 
     return chunks
 

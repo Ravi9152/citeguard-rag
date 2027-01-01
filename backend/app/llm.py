@@ -19,7 +19,7 @@ REWRITE_EXPANSIONS: list[tuple[tuple[str, ...], str]] = [
     (("fast lookup", "range query", "db tree", "disk index", "search fast"), "B+ tree indexing leaf node pointer range scan DBMS"),
     (("evict", "kick out", "page replace", "cache full", "memory full"), "page replacement LRU FIFO optimal Belady anomaly page fault"),
     (("run together", "shared data", "corrupt", "two threads", "two processes"), "synchronization critical section mutex semaphore race condition"),
-    (("safe state", "allocate resource", "bank"), "Banker algorithm deadlock avoidance safe sequence need matrix"),
+    (("safe state", "allocate resource", "banker"), "Banker algorithm deadlock avoidance safe sequence need matrix"),
     (("transaction fail", "crash", "power off", "partial update"), "ACID properties atomicity durability write-ahead logging recovery"),
     (("order process", "who runs first", "cpu time", "fair"), "CPU scheduling Round Robin SJF FCFS quantum turnaround waiting time"),
     (("scale", "million users", "too much traffic", "overload"), "load balancer sharding consistent hashing rate limiting caching"),
@@ -27,7 +27,7 @@ REWRITE_EXPANSIONS: list[tuple[tuple[str, ...], str]] = [
     (("shortest path", "weighted graph", "route"), "Dijkstra algorithm BFS DFS topological sort graph complexity"),
     (("api safe", "repeat request", "retry"), "REST API idempotency HTTP methods GET PUT POST DELETE stateless"),
     (("reliable", "packet loss", "streaming"), "TCP UDP three-way handshake congestion control latency"),
-    (("memory leak", "virtual", "address map"), "paging virtual memory TLB page table internal fragmentation"),
+    (("memory leak", "virtual memory", "address map", "page table"), "paging virtual memory TLB page table internal fragmentation"),
 ]
 
 # Explicit out-of-scope triggers for fast refusal sanity checking
@@ -111,9 +111,10 @@ class LLMService:
             min(1.0, 0.50 * coverage + 0.30 * dense_norm + 0.20 * bm25_norm + meta_bonus),
             3,
         )
-        # Guard against generic single-word accidental overlaps
+        # Guard against single-word accidental overlaps (e.g., "virtual DOM" matching "virtual memory")
+        min_overlap = 2 if len(q_tokens) >= 4 else 1
         relevant = score >= self.settings.relevance_threshold and (
-            len(overlap_tokens) >= 1 and (coverage >= 0.25 or dense_norm >= 0.45)
+            len(overlap_tokens) >= min_overlap or coverage >= 0.34
         )
         if relevant:
             sample = ", ".join(sorted(overlap_tokens)[:4])
@@ -150,7 +151,8 @@ class LLMService:
             except Exception:
                 pass
 
-        # Local deterministic academic query rewriter
+        # Local deterministic academic query rewriter — ONLY expand genuine synonym/concept matches.
+        # Never stuff generic words like "algorithm complexity placement" (causes cross-topic hallucinations!).
         q_lower = original_query.lower()
         expansions: list[str] = []
         for triggers, expansion in REWRITE_EXPANSIONS:
@@ -158,14 +160,11 @@ class LLMService:
                 expansions.append(expansion)
 
         if expansions:
-            # First retry adds primary CS phrasing; second retry widens further
             chosen = " ".join(expansions[:attempt])
             return f"{original_query} — {chosen}"
 
-        # Generic academic synonym expansion fallback
-        tokens = tokenize_academic(current_query, remove_stopwords=True, stem=False)
-        suffix = "definition mechanism algorithm example complexity placement interview" if attempt == 1 else "key points properties conditions comparison trade-offs"
-        return f"{' '.join(tokens)} {suffix}".strip()
+        # No valid synonym expansion found — return unchanged so the graph safely refuses instead of bluffing
+        return current_query
 
     async def generate_answer(
         self,
@@ -217,13 +216,21 @@ class LLMService:
             # Unwrap PDF soft line breaks inside paragraphs so sentences never clip mid-clause
             unwrapped = re.sub(r"(?<!\n)\n(?!\n)", " ", ch.text)
             unwrapped = re.sub(r"\s+", " ", unwrapped).strip()
-            # Protect "O(m * n^2)" and numbered headings from naive splits
+            # Drop any stray PDF running header text that might still exist
+            unwrapped = re.sub(r"CiteGuard Demo Pack\s*\|[^|]*\|[^|]*\|[^|]*Page\s+\d+\s+of\s+\d+\s*", "", unwrapped, flags=re.IGNORECASE)
             raw_sents = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\(])", unwrapped)
             for sent in raw_sents:
                 s = sent.strip(" •-\t")
-                # Strip leading metadata headers like "1. What is a Deadlock?" if glued onto body
+                # Strip leading numbered section headers glued onto body sentences
                 s = re.sub(r"^\d+\.\s+[A-Za-z0-9 &/:,\+\-\(\)]+\?\s*", "", s)
-                if len(s) < 35 or len(s) > 420:
+                s = re.sub(r"^Q\d+\s*\[[^\]]+\]:\s*", "", s)
+                # Reject fragments that do not end cleanly with terminal punctuation
+                if not re.search(r"[.!?]$", s):
+                    continue
+                if len(s) < 35 or len(s) > 460:
+                    continue
+                # Reject pure heading lines without real content
+                if re.match(r"^\d+\.\s+[A-Za-z0-9 &/:,\+\-\(\)]+$", s):
                     continue
                 norm_key = s[:65].lower()
                 if norm_key in seen_norms:
@@ -231,13 +238,16 @@ class LLMService:
                 seen_norms.add(norm_key)
                 s_tokens = set(tokenize_academic(s, remove_stopwords=True, stem=True))
                 overlap = len(q_tokens & s_tokens)
-                # Prefer sentences with dense technical term matches & chunk relevance
-                score = (overlap * 1.8) + (ch.relevance_score * 1.0) + (0.2 if ":" in s else 0.0)
-                if overlap > 0 or ch.relevance_score >= 0.45:
+                # Boost sentences mentioning ACID/Durability/Atomicity when asked about ACID
+                list_bonus = 0.0
+                if "acid" in q_tokens and any(k in s.lower() for k in ("atomicity", "consistency", "isolation", "durability")):
+                    list_bonus = 1.6
+                score = (overlap * 1.8) + (ch.relevance_score * 1.0) + list_bonus + (0.2 if ":" in s else 0.0)
+                if overlap > 0 or list_bonus > 0 or ch.relevance_score >= 0.45:
                     scored_sentences.append((score, idx, s, ch))
 
         scored_sentences.sort(key=lambda x: x[0], reverse=True)
-        selected = scored_sentences[:4]
+        selected = scored_sentences[:5]
 
         if not selected:
             top_chunk = chunks[0]
@@ -250,9 +260,8 @@ class LLMService:
                 output_tokens=estimate_tokens(answer),
             )
 
-        # Keep original chunk indices as citation IDs matching rag_graph.py's chunk ordering
         lead_score, lead_idx, lead_sent, _ = selected[0]
-        body_bullets = [f"- {sent} [{idx}]" for _, idx, sent, _ in selected[1:4]]
+        body_bullets = [f"- {sent} [{idx}]" for _, idx, sent, _ in selected[1:5]]
 
         cited_indices = sorted({idx for _, idx, _, _ in selected})
         # Deduplicate (filename, page_number) labels in the footer

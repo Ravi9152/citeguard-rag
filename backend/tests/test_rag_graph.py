@@ -93,3 +93,47 @@ async def test_self_corrective_rewrite_loop(rag_system: CiteGuardRAGGraph):
     # Either retrieves deadlock directly or rewrites and succeeds
     assert resp.refused is False
     assert any(c.filename == "OS_Unit3_Deadlocks_Paging.pdf" for c in resp.citations)
+
+
+@pytest.mark.asyncio
+async def test_cs_out_of_scope_transformer_refused(rag_system: CiteGuardRAGGraph):
+    resp = await rag_system.run(
+        QueryRequest(
+            question="Explain Transformer self-attention mechanism and positional encoding.",
+            use_self_correction=True,
+        )
+    )
+    assert resp.refused is True
+    assert len(resp.citations) == 0
+
+
+@pytest.mark.asyncio
+async def test_no_pdf_running_header_noise(rag_system: CiteGuardRAGGraph):
+    resp = await rag_system.run(
+        QueryRequest(question="Why do databases prefer B+ Trees over B-Trees for range queries?")
+    )
+    assert resp.refused is False
+    assert "CiteGuard Demo Pack" not in resp.answer
+    assert all("CiteGuard Demo Pack" not in c.full_text for c in resp.citations)
+
+
+@pytest.mark.asyncio
+async def test_acid_answer_includes_durability(rag_system: CiteGuardRAGGraph):
+    resp = await rag_system.run(QueryRequest(question="Explain ACID properties in DBMS."))
+    assert resp.refused is False
+    assert "Durability" in resp.answer
+    assert "Atomicity" in resp.answer
+
+
+@pytest.mark.asyncio
+async def test_bplus_paraphrase_semantic_cache_hit(rag_system: CiteGuardRAGGraph):
+    r1 = await rag_system.run(
+        QueryRequest(question="Why do databases prefer B+ Trees over B-Trees for range queries?")
+    )
+    assert r1.cache_hit is False
+
+    r2 = await rag_system.run(
+        QueryRequest(question="Why are B+ trees better than B-trees for database range scans?")
+    )
+    assert r2.cache_hit is True
+    assert r2.tokens_saved > 0

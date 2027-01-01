@@ -298,7 +298,7 @@ export function AskWorkspace({
                     <span className="badge refused">Guardrail Refused</span>
                   ) : (
                     <span className="badge grounded">
-                      Faithfulness {(item.grounding_score * 100).toFixed(0)}%
+                      Faithfulness {Math.round(item.grounding_score * 100)}%
                     </span>
                   )}
 

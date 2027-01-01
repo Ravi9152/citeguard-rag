@@ -246,6 +246,11 @@ async def delete_document(doc_id: str) -> dict:
     doc = container.store.get_document(doc_id)
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found.")
+    if doc.is_sample and settings.protect_demo_docs and settings.environment == "production":
+        raise HTTPException(
+            status_code=403,
+            detail="Demo Pack PDFs are read-only in the live showcase. Upload your own PDF to test deletion.",
+        )
 
     container.retriever.delete_document(doc_id)
     container.store.delete_document(doc_id)

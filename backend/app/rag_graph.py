@@ -245,12 +245,17 @@ class CiteGuardRAGGraph:
         )
         dt = round((time.perf_counter() - t0) * 1000, 2)
         attempt = state.get("retry_count", 0) + 1
+        retrieval_summary = (
+            f"Fetched {len(chunks)} candidate chunks via HYBRID (RRF k={self.settings.rrf_k})."
+            if mode == "hybrid"
+            else f"Fetched {len(chunks)} candidate chunks via {mode.upper()}."
+        )
         step = TraceStep(
             node="retrieve",
             label=f"Hybrid Retrieval (#{attempt})" if mode == "hybrid" else f"{mode.upper()} Retrieval (#{attempt})",
             status="ok",
             duration_ms=dt,
-            summary=f"Fetched {len(chunks)} candidate chunks via {mode.upper()} (RRF k={self.settings.rrf_k}).",
+            summary=retrieval_summary,
             details={
                 "attempt": attempt,
                 "query_used": query,
@@ -262,7 +267,7 @@ class CiteGuardRAGGraph:
                         "dense": c.dense_score,
                         "bm25": c.bm25_score,
                     }
-                    for c in chunks[:5]
+                    for c in chunks
                 ],
             },
         )
@@ -300,15 +305,23 @@ class CiteGuardRAGGraph:
             summary = f"PASS: {len(relevant)}/{len(graded)} chunks relevant (top score {max_score:.2f})."
             status: Literal["ok", "rewrite", "refused"] = "ok"
         else:
-            will_retry = (
+            # Peek whether a real synonym rewrite exists so trace status matches actual transition
+            can_retry = (
                 state.get("use_self_correction", True)
                 and not self.llm.is_obviously_out_of_scope(state["question"])
                 and state.get("retry_count", 0) < self.settings.max_retries
             )
-            status = "rewrite" if will_retry else "refused"
+            if can_retry:
+                probe_rw = await self.llm.rewrite_query(
+                    original_query=state["question"],
+                    current_query=query,
+                    attempt=state.get("retry_count", 0) + 1,
+                )
+                can_retry = probe_rw.strip().lower() != query.strip().lower()
+            status = "rewrite" if can_retry else "refused"
             summary = (
                 f"LOW RELEVANCE ({len(relevant)}/{len(graded)} passed, top {max_score:.2f}). "
-                + ("Triggering query rewrite loop." if will_retry else "Triggering guardrail refusal.")
+                + ("Triggering query rewrite loop." if can_retry else "No matching notes or synonym expansion — refusing safely.")
             )
 
         step = TraceStep(
@@ -322,6 +335,7 @@ class CiteGuardRAGGraph:
                 "total": len(graded),
                 "threshold": self.settings.relevance_threshold,
                 "max_score": round(max_score, 3),
+                "can_rewrite": status == "rewrite",
                 "top_reasons": [
                     {"doc": f"{c.filename} p.{c.page_number}", "score": c.relevance_score, "relevant": c.is_relevant, "reason": c.grader_reason}
                     for c in graded[:4]
@@ -340,8 +354,11 @@ class CiteGuardRAGGraph:
             return "generate"
         if self.llm.is_obviously_out_of_scope(state["question"]):
             return "refuse"
+        last_trace = state.get("trace", [])[-1] if state.get("trace") else None
+        can_rewrite = bool(last_trace and last_trace.details.get("can_rewrite"))
         if (
-            state.get("use_self_correction", True)
+            can_rewrite
+            and state.get("use_self_correction", True)
             and state.get("retry_count", 0) < self.settings.max_retries
         ):
             return "rewrite"

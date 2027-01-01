@@ -5,6 +5,7 @@ import { api, type DocType, type DocumentInfo } from "@/lib/api";
 
 interface DocumentLibraryProps {
   documents: DocumentInfo[];
+  vectorBackend?: string;
   onRefresh: () => Promise<void>;
 }
 
@@ -14,15 +15,26 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export function DocumentLibrary({ documents, onRefresh }: DocumentLibraryProps) {
+export function DocumentLibrary({
+  documents,
+  vectorBackend = "qdrant",
+  onRefresh,
+}: DocumentLibraryProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [subject, setSubject] = useState("Operating Systems");
   const [docType, setDocType] = useState<DocType>("notes");
   const [dragActive, setDragActive] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const backendLabel = vectorBackend.includes("numpy")
+    ? "In-Memory Vector + BM25"
+    : vectorBackend.includes("memory")
+    ? "Qdrant (mem) + BM25"
+    : "Qdrant + BM25";
 
   const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -61,9 +73,11 @@ export function DocumentLibrary({ documents, onRefresh }: DocumentLibraryProps) 
     setMessage(null);
     try {
       await api.deleteDocument(doc.doc_id);
+      setConfirmDeleteId(null);
       setMessage(`Removed "${doc.filename}" and invalidated semantic cache.`);
       await onRefresh();
     } catch (err) {
+      setConfirmDeleteId(null);
       setError(err instanceof Error ? err.message : "Delete failed.");
     }
   };
@@ -136,7 +150,7 @@ export function DocumentLibrary({ documents, onRefresh }: DocumentLibraryProps) 
           disabled={!file || uploading}
           onClick={() => void handleUpload()}
         >
-          {uploading ? "Chunking & Indexing…" : "Index into Qdrant + BM25"}
+          {uploading ? "Chunking & Indexing…" : `Index into ${backendLabel}`}
         </button>
 
         {message && (
@@ -162,6 +176,7 @@ export function DocumentLibrary({ documents, onRefresh }: DocumentLibraryProps) 
               {documents.length} PDFs · {totalPages} pages · {totalChunks} searchable chunks
             </div>
           </div>
+          <span className="badge">{backendLabel}</span>
         </div>
 
         <div style={{ overflowX: "auto" }}>
@@ -182,7 +197,7 @@ export function DocumentLibrary({ documents, onRefresh }: DocumentLibraryProps) 
                     <div className="doc-name">{doc.filename}</div>
                     <div className="doc-meta">
                       {doc.doc_type.toUpperCase()} · {formatBytes(doc.file_size_bytes)}
-                      {doc.is_sample ? " · Demo Pack" : ""}
+                      {doc.is_sample ? " · Demo Pack (Read-only)" : ""}
                     </div>
                   </td>
                   <td>
@@ -191,7 +206,7 @@ export function DocumentLibrary({ documents, onRefresh }: DocumentLibraryProps) 
                   <td>{doc.page_count}</td>
                   <td>{doc.chunk_count}</td>
                   <td>
-                    <div style={{ display: "flex", gap: 6 }}>
+                    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                       <a
                         className="btn-ghost"
                         href={api.documentFileUrl(doc.doc_id)}
@@ -200,13 +215,39 @@ export function DocumentLibrary({ documents, onRefresh }: DocumentLibraryProps) 
                       >
                         PDF
                       </a>
-                      <button
-                        type="button"
-                        className="btn-danger"
-                        onClick={() => void handleDelete(doc)}
-                      >
-                        Delete
-                      </button>
+                      {doc.is_sample ? (
+                        <span
+                          className="badge"
+                          title="Seeded showcase PDFs are protected on the live public demo"
+                        >
+                          Locked
+                        </span>
+                      ) : confirmDeleteId === doc.doc_id ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn-danger"
+                            onClick={() => void handleDelete(doc)}
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-ghost"
+                            onClick={() => setConfirmDeleteId(null)}
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          className="btn-danger"
+                          onClick={() => setConfirmDeleteId(doc.doc_id)}
+                        >
+                          Delete
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

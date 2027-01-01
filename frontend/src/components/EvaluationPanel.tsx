@@ -29,11 +29,15 @@ export function EvaluationPanel({
   onRefresh,
 }: EvaluationPanelProps) {
   const [clearing, setClearing] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  const cacheLabel = metrics?.cache.backend === "redis" ? "Redis" : "In-Memory Cache";
 
   const handleClearCache = async () => {
     setClearing(true);
     try {
       await api.clearCache();
+      setConfirmClear(false);
       await onRefresh();
     } finally {
       setClearing(false);
@@ -44,7 +48,7 @@ export function EvaluationPanel({
     <div>
       <section className="metrics-kpi-grid">
         <div className="card kpi-card">
-          <div className="kpi-label">Semantic Cache Hit Rate</div>
+          <div className="kpi-label">Live Cache Hit Rate</div>
           <div className="kpi-value">
             {metrics ? `${metrics.cache.hit_rate_pct.toFixed(1)}%` : "—"}
           </div>
@@ -57,7 +61,7 @@ export function EvaluationPanel({
 
         <div className="card kpi-card">
           <div className="kpi-label">
-            Tokens Saved ({metrics?.cache.backend === "redis" ? "Redis" : "Cache"})
+            Tokens Saved ({cacheLabel})
           </div>
           <div className="kpi-value">
             {metrics ? metrics.cache.total_tokens_saved.toLocaleString() : "—"}
@@ -102,15 +106,15 @@ export function EvaluationPanel({
         <section className="card" style={{ overflow: "hidden" }}>
           <div className="panel-header">
             <div>
-              <div className="panel-title">Ragas Ablation Benchmark</div>
+              <div className="panel-title">Ragas-Compatible Ablation Suite</div>
               <div className="panel-subtitle">
                 {evalData?.available
-                  ? `${evalData.dataset_size} golden queries (${evalData.in_scope_queries} in-scope, ${evalData.out_of_scope_queries} out-of-scope)`
+                  ? `${evalData.dataset_size} golden queries (${evalData.in_scope_queries} in-scope, ${evalData.out_of_scope_queries} out-of-scope incl. CS OOS)`
                   : "Run eval/run_eval.py to populate results"}
               </div>
             </div>
             {evalData?.available && (
-              <span className="badge grounded">Measured Locally</span>
+              <span className="badge grounded">Offline Suite</span>
             )}
           </div>
 
@@ -212,19 +216,38 @@ export function EvaluationPanel({
         <section className="card">
           <div className="panel-header">
             <div>
-              <div className="panel-title">Cache Telemetry &amp; Controls</div>
+              <div className="panel-title">Live Cache Telemetry</div>
               <div className="panel-subtitle">
-                Live cosine-similarity cache metrics
+                Active backend: {cacheLabel}
               </div>
             </div>
-            <button
-              type="button"
-              className="btn-ghost"
-              disabled={clearing}
-              onClick={() => void handleClearCache()}
-            >
-              {clearing ? "Clearing…" : "Clear Cache"}
-            </button>
+            {confirmClear ? (
+              <div style={{ display: "flex", gap: 6 }}>
+                <button
+                  type="button"
+                  className="btn-danger"
+                  disabled={clearing}
+                  onClick={() => void handleClearCache()}
+                >
+                  {clearing ? "Clearing…" : "Confirm"}
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => setConfirmClear(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => setConfirmClear(true)}
+              >
+                Clear Cache
+              </button>
+            )}
           </div>
 
           <div className="card-pad" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -236,7 +259,7 @@ export function EvaluationPanel({
               </div>
             </div>
             <div className="mini-stat">
-              <div className="mini-stat-label">Avg Hit vs Miss Latency</div>
+              <div className="mini-stat-label">Live Hit vs Miss Latency</div>
               <div className="mini-stat-val">
                 {metrics?.cache.avg_hit_latency_ms.toFixed(1) ?? "0.0"} ms vs{" "}
                 {metrics?.cache.avg_miss_latency_ms.toFixed(1) ?? "0.0"} ms
@@ -245,25 +268,22 @@ export function EvaluationPanel({
             {evalData?.semantic_cache_benchmark && (
               <div className="trace-step status-hit">
                 <div className="trace-step-head">
-                  <span className="trace-step-name">Paraphrase Benchmark</span>
+                  <span className="trace-step-name">Offline Paraphrase Eval</span>
                   <span className="trace-step-ms">
                     {evalData.semantic_cache_benchmark.latency_speedup_x}× faster
                   </span>
                 </div>
                 <div className="trace-step-summary">
-                  {evalData.semantic_cache_benchmark.cache_hits}/
+                  CI snapshot: {evalData.semantic_cache_benchmark.cache_hits}/
                   {evalData.semantic_cache_benchmark.paraphrase_pairs_tested}{" "}
-                  paraphrased queries hit Redis semantic cache (
+                  paraphrased pairs hit semantic cache (
                   {evalData.semantic_cache_benchmark.hit_rate_pct}% hit rate,{" "}
                   {evalData.semantic_cache_benchmark.tokens_saved} tokens saved).
                 </div>
               </div>
             )}
             <p className="panel-subtitle" style={{ lineHeight: 1.55 }}>
-              <strong>Tip:</strong> In <code>eval/run_eval.py</code>, pass{" "}
-              <code>--use-ragas</code> with an <code>OPENAI_API_KEY</code> to
-              also record official LLM-judge Ragas scores directly into{" "}
-              <code>eval/latest_results.json</code>.
+              <strong>Note:</strong> Offline suite scores use a deterministic Ragas-compatible scorer so CI runs with zero API keys. Run <code>eval/run_eval.py --use-ragas</code> with an <code>OPENAI_API_KEY</code> for official LLM-judge Ragas evaluation.
             </p>
           </div>
         </section>

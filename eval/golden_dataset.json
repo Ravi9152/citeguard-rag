@@ -158,5 +158,37 @@
     "expected_doc": null,
     "expected_page": null,
     "expected_keywords": []
+  },
+  {
+    "id": "oos_cs_01",
+    "category": "out_of_scope",
+    "question": "Explain Transformer self-attention mechanism and positional encoding.",
+    "expected_doc": null,
+    "expected_page": null,
+    "expected_keywords": []
+  },
+  {
+    "id": "oos_cs_02",
+    "category": "out_of_scope",
+    "question": "How do Kubernetes Ingress controllers and Helm charts work?",
+    "expected_doc": null,
+    "expected_page": null,
+    "expected_keywords": []
+  },
+  {
+    "id": "oos_cs_03",
+    "category": "out_of_scope",
+    "question": "Explain React Virtual DOM reconciliation and Fiber architecture.",
+    "expected_doc": null,
+    "expected_page": null,
+    "expected_keywords": []
+  },
+  {
+    "id": "oos_cs_04",
+    "category": "out_of_scope",
+    "question": "How does RSA public-key encryption use Euler totient function?",
+    "expected_doc": null,
+    "expected_page": null,
+    "expected_keywords": []
   }
 ]
