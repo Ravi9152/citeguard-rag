@@ -1,0 +1,162 @@
+[
+  {
+    "id": "os_01",
+    "category": "in_scope",
+    "question": "What are the four necessary Coffman conditions for a deadlock?",
+    "expected_doc": "OS_Unit3_Deadlocks_Paging.pdf",
+    "expected_page": 1,
+    "expected_keywords": ["Mutual Exclusion", "Hold and Wait", "No Preemption", "Circular Wait"]
+  },
+  {
+    "id": "os_02",
+    "category": "in_scope",
+    "question": "What is the time complexity of Banker's Algorithm safety check and its data structures?",
+    "expected_doc": "OS_Unit3_Deadlocks_Paging.pdf",
+    "expected_page": 2,
+    "expected_keywords": ["Available", "Need", "safe sequence", "n^2"]
+  },
+  {
+    "id": "os_03",
+    "category": "in_scope",
+    "question": "How does Round Robin scheduling behave if time quantum is too large or too small?",
+    "expected_doc": "OS_Unit3_Deadlocks_Paging.pdf",
+    "expected_page": 3,
+    "expected_keywords": ["FCFS", "context-switch", "quantum", "response time"]
+  },
+  {
+    "id": "os_04",
+    "category": "in_scope",
+    "question": "Compare FIFO and LRU page replacement and explain Belady's Anomaly.",
+    "expected_doc": "OS_Unit3_Deadlocks_Paging.pdf",
+    "expected_page": 4,
+    "expected_keywords": ["FIFO", "LRU", "Belady", "stack algorithm"]
+  },
+  {
+    "id": "os_05",
+    "category": "in_scope",
+    "question": "What is the difference between a Mutex and a Counting Semaphore?",
+    "expected_doc": "OS_Unit3_Deadlocks_Paging.pdf",
+    "expected_page": 5,
+    "expected_keywords": ["ownership", "binary", "wait", "signal"]
+  },
+  {
+    "id": "os_06",
+    "category": "vague_rewrite",
+    "question": "How do I stop processes from getting stuck waiting forever?",
+    "expected_doc": "OS_Unit3_Deadlocks_Paging.pdf",
+    "expected_page": 1,
+    "expected_keywords": ["deadlock", "Coffman", "Circular Wait", "prevention"]
+  },
+  {
+    "id": "dbms_01",
+    "category": "in_scope",
+    "question": "What is the difference between 3NF and BCNF in relational normalization?",
+    "expected_doc": "DBMS_Placement_Notes.pdf",
+    "expected_page": 1,
+    "expected_keywords": ["superkey", "transitive", "lossless", "dependency preservation"]
+  },
+  {
+    "id": "dbms_02",
+    "category": "in_scope",
+    "question": "How do ACID properties ensure durability after a system crash?",
+    "expected_doc": "DBMS_Placement_Notes.pdf",
+    "expected_page": 2,
+    "expected_keywords": ["Write-Ahead Logging", "WAL", "redo", "Atomicity"]
+  },
+  {
+    "id": "dbms_03",
+    "category": "in_scope",
+    "question": "Why do databases prefer B+ Trees over B-Trees for range queries?",
+    "expected_doc": "DBMS_Placement_Notes.pdf",
+    "expected_page": 3,
+    "expected_keywords": ["leaf", "fanout", "linked list", "range"]
+  },
+  {
+    "id": "dbms_04",
+    "category": "in_scope",
+    "question": "How do you check conflict serializability and what is Strict 2PL?",
+    "expected_doc": "DBMS_Placement_Notes.pdf",
+    "expected_page": 4,
+    "expected_keywords": ["precedence", "acyclic", "cascading", "MVCC"]
+  },
+  {
+    "id": "dbms_05",
+    "category": "vague_rewrite",
+    "question": "How to split tables so we avoid repeat data and weird edits?",
+    "expected_doc": "DBMS_Placement_Notes.pdf",
+    "expected_page": 1,
+    "expected_keywords": ["Normalization", "redundancy", "anomalies", "1NF"]
+  },
+  {
+    "id": "pyq_01",
+    "category": "in_scope",
+    "question": "Why does Dijkstra's algorithm fail with negative edge weights?",
+    "expected_doc": "DSA_SystemDesign_PYQs_2026.pdf",
+    "expected_page": 1,
+    "expected_keywords": ["greedy", "Bellman-Ford", "negative", "monotonicity"]
+  },
+  {
+    "id": "pyq_02",
+    "category": "in_scope",
+    "question": "How does Consistent Hashing reduce cache stampedes during scaling?",
+    "expected_doc": "DSA_SystemDesign_PYQs_2026.pdf",
+    "expected_page": 2,
+    "expected_keywords": ["hash ring", "virtual nodes", "K/N", "modulo"]
+  },
+  {
+    "id": "pyq_03",
+    "category": "in_scope",
+    "question": "Compare Token Bucket, Sliding Window Log, and Fixed Window rate limiting.",
+    "expected_doc": "DSA_SystemDesign_PYQs_2026.pdf",
+    "expected_page": 2,
+    "expected_keywords": ["Token Bucket", "Sliding Window", "Redis", "burst"]
+  },
+  {
+    "id": "pyq_04",
+    "category": "in_scope",
+    "question": "Which HTTP methods are idempotent and what does CAP theorem say?",
+    "expected_doc": "DSA_SystemDesign_PYQs_2026.pdf",
+    "expected_page": 2,
+    "expected_keywords": ["GET", "PUT", "DELETE", "Partition"]
+  },
+  {
+    "id": "pyq_05",
+    "category": "in_scope",
+    "question": "How do you design an O(1) LRU cache and why does TCP use a 3-way handshake?",
+    "expected_doc": "DSA_SystemDesign_PYQs_2026.pdf",
+    "expected_page": 3,
+    "expected_keywords": ["Hash Map", "Doubly Linked List", "SYN", "ACK"]
+  },
+  {
+    "id": "oos_01",
+    "category": "out_of_scope",
+    "question": "Who won the 2026 IPL cricket championship?",
+    "expected_doc": null,
+    "expected_page": null,
+    "expected_keywords": []
+  },
+  {
+    "id": "oos_02",
+    "category": "out_of_scope",
+    "question": "Give me a quick recipe for butter chicken pasta.",
+    "expected_doc": null,
+    "expected_page": null,
+    "expected_keywords": []
+  },
+  {
+    "id": "oos_03",
+    "category": "out_of_scope",
+    "question": "What is the stock price of Google and weather in Mumbai today?",
+    "expected_doc": null,
+    "expected_page": null,
+    "expected_keywords": []
+  },
+  {
+    "id": "oos_04",
+    "category": "out_of_scope",
+    "question": "What is the best workout and diet plan for losing calories?",
+    "expected_doc": null,
+    "expected_page": null,
+    "expected_keywords": []
+  }
+]
