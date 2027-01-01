@@ -77,6 +77,17 @@ export function Header({ activeTab, onTabChange, health, offline }: HeaderProps)
           ) : (
             <span className="status-chip">Connecting…</span>
           )}
+          {process.env.NEXT_PUBLIC_GITHUB_URL && (
+            <a
+              href={process.env.NEXT_PUBLIC_GITHUB_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="status-chip"
+              style={{ fontWeight: 600, textDecoration: "none" }}
+            >
+              GitHub ↗
+            </a>
+          )}
         </div>
       </div>
     </header>
