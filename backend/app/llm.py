@@ -410,8 +410,9 @@ class LLMService:
                 }
                 if json_mode:
                     payload["response_format"] = {"type": "json_object"}
+                base_url = (self.settings.openai_base_url or "https://api.openai.com/v1").rstrip("/")
                 r = await client.post(
-                    "https://api.openai.com/v1/chat/completions",
+                    f"{base_url}/chat/completions",
                     headers={"Authorization": f"Bearer {self.settings.openai_api_key}"},
                     json=payload,
                 )

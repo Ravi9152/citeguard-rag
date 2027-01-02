@@ -138,16 +138,20 @@ class EmbeddingService:
         return res[0]
 
     async def _embed_openai(self, texts: list[str]) -> list[list[float]]:
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        base_url = (self.settings.openai_base_url or "https://api.openai.com/v1").rstrip("/")
+        async with httpx.AsyncClient(timeout=45.0) as client:
             resp = await client.post(
-                "https://api.openai.com/v1/embeddings",
+                f"{base_url}/embeddings",
                 headers={"Authorization": f"Bearer {self.settings.openai_api_key}"},
                 json={"model": self.settings.openai_embedding_model, "input": texts},
             )
             resp.raise_for_status()
             data = resp.json()["data"]
             data.sort(key=lambda x: x["index"])
-            return [item["embedding"] for item in data]
+            vectors = [item["embedding"] for item in data]
+            if vectors and vectors[0]:
+                self.dim = len(vectors[0])
+            return vectors
 
     async def _embed_gemini(self, texts: list[str]) -> list[list[float]]:
         model = self.settings.gemini_embedding_model

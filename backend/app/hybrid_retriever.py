@@ -174,6 +174,12 @@ class HybridRetriever:
         texts = [c.text for c in chunks]
         vectors = await self.embedder.embed_texts(texts)
 
+        if self.client is not None and vectors and vectors[0]:
+            actual_dim = len(vectors[0])
+            if actual_dim != self.embedder.dim:
+                self.embedder.dim = actual_dim
+            self._ensure_collection()
+
         points: list = []
         for ch, vec in zip(chunks, vectors, strict=True):
             self._chunks[ch.chunk_id] = ch
